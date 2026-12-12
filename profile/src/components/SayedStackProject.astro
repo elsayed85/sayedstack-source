@@ -1,0 +1,228 @@
+---
+import type { Language } from '../i18n/routing';
+
+type Props = { lang: Language };
+const { lang } = Astro.props;
+
+const copy = {
+  en: {
+    eyebrow: 'Selected personal project',
+    title: 'SayedStack',
+    intro:
+      'A publishing and communication platform spanning Go authentication, Python APIs, React and Astro interfaces, and an operated deployment stack. I set the architecture and acceptance criteria, directed AI-assisted implementation, and reviewed and integrated the services.',
+    live: 'Open live website',
+    source: 'Browse all source',
+    componentSource: 'View source',
+    rights: 'Source available for review; all rights reserved.',
+  },
+  de: {
+    eyebrow: 'Ausgewähltes persönliches Projekt',
+    title: 'SayedStack',
+    intro:
+      'Eine Plattform für Inhalte und Kommunikation mit Go-Authentifizierung, Python-APIs, React- und Astro-Oberflächen und einer betriebenen Deployment-Umgebung. Ich habe Architektur und Abnahmekriterien festgelegt, die KI-gestützte Umsetzung gesteuert und die Dienste geprüft und integriert.',
+    live: 'Live-Website öffnen',
+    source: 'Gesamten Quellcode ansehen',
+    componentSource: 'Quellcode ansehen',
+    rights: 'Quellcode zur Einsicht verfügbar; alle Rechte vorbehalten.',
+  },
+  ar: {
+    eyebrow: 'مشروع شخصي مختار',
+    title: 'SayedStack',
+    intro:
+      'منصة للنشر والتواصل تضم خدمة هوية بـ Go وواجهات API بـ Python وواجهات React وAstro وبنية نشر وتشغيل. حدّدت التصميم ومعايير القبول، ووجّهت التنفيذ بمساعدة أدوات الذكاء الاصطناعي، وراجعت الخدمات وربطتها.',
+    live: 'افتح الموقع',
+    source: 'تصفّح الشيفرة كاملة',
+    componentSource: 'عرض الشيفرة',
+    rights: 'الشيفرة متاحة للاطلاع؛ جميع الحقوق محفوظة.',
+  },
+  'ar-gulf': {
+    eyebrow: 'مشروع شخصي مختار',
+    title: 'SayedStack',
+    intro:
+      'منصة للنشر والتواصل فيها خدمة هوية بـ Go وواجهات API بـ Python وواجهات React وAstro وبنية للنشر والتشغيل. حدّدت التصميم ومعايير القبول، ووجّهت التنفيذ بمساعدة أدوات الذكاء الاصطناعي، وراجعت الخدمات وربطتها.',
+    live: 'افتح الموقع',
+    source: 'تصفّح الشيفرة كاملة',
+    componentSource: 'عرض الشيفرة',
+    rights: 'الشيفرة متاحة للاطلاع؛ جميع الحقوق محفوظة.',
+  },
+  'ar-eg': {
+    eyebrow: 'مشروع شخصي مختار',
+    title: 'SayedStack',
+    intro:
+      'منصة للنشر والتواصل فيها خدمة هوية بـ Go وواجهات API بـ Python وواجهات React وAstro وبنية للنشر والتشغيل. حددت التصميم ومعايير القبول، ووجّهت التنفيذ بمساعدة أدوات الذكاء الاصطناعي، وراجعت الخدمات وربطتها.',
+    live: 'افتح الموقع',
+    source: 'شوف الشيفرة كاملة',
+    componentSource: 'عرض الشيفرة',
+    rights: 'الشيفرة متاحة للاطلاع؛ جميع الحقوق محفوظة.',
+  },
+} satisfies Record<
+  Language,
+  {
+    eyebrow: string;
+    title: string;
+    intro: string;
+    live: string;
+    source: string;
+    componentSource: string;
+    rights: string;
+  }
+>;
+const c = copy[lang];
+const source = 'https://github.com/elsayed85/sayedstack-source';
+const components = [
+  { name: 'Auth', detail: 'Go · OAuth 2.1 / PKCE', folder: 'auth' },
+  { name: 'Content', detail: 'Python · publishing API', folder: 'content' },
+  { name: 'Ask', detail: 'Python · conversations API', folder: 'ask' },
+  { name: 'Dashboard', detail: 'React · publishing console', folder: 'dashboard' },
+  { name: 'Ask Web', detail: 'Astro · conversation interface', folder: 'ask-web' },
+  { name: 'Profile', detail: 'Astro · portfolio and blog', folder: 'profile' },
+  { name: 'Infra', detail: 'Docker · Ansible · Traefik', folder: 'infra' },
+  { name: 'Architecture', detail: 'System design · decisions', folder: 'architecture' },
+] as const;
+---
+
+<section
+  class="sayedstack-project section-pad container"
+  aria-labelledby="sayedstack-project-heading"
+>
+  <div class="sayedstack-project-head">
+    <div>
+      <span class="eyebrow">{c.eyebrow}</span>
+      <h2 id="sayedstack-project-heading">
+        {c.title}
+        <span class="accent-period">.</span>
+      </h2>
+      <p>{c.intro}</p>
+    </div>
+    <div class="sayedstack-project-actions">
+      <a
+        class="button button-yellow"
+        href="https://sayedstack.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {c.live} <span aria-hidden="true">↗</span>
+      </a>
+      <a class="button button-plain" href={source} target="_blank" rel="noopener noreferrer">
+        {c.source} <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </div>
+  <ul class="sayedstack-components">
+    {components.map((component) => (
+      <li>
+        <div>
+          <h3>{component.name}</h3>
+          <p>{component.detail}</p>
+        </div>
+        <a
+          href={`${source}/tree/main/${component.folder}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${c.componentSource}: ${component.name}`}
+        >
+          {c.componentSource} <span aria-hidden="true">↗</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <p class="sayedstack-rights">
+    <a href={`${source}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">
+      {c.rights}
+    </a>
+  </p>
+</section>
+
+<style>
+  .sayedstack-project {
+    border-top: 2px solid var(--ink);
+  }
+  .sayedstack-project-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 30px;
+    margin-bottom: 28px;
+  }
+  .sayedstack-project-head > div:first-child {
+    max-width: 760px;
+  }
+  .sayedstack-project h2 {
+    margin: 10px 0 14px;
+    font-size: clamp(36px, 4vw, 52px);
+    line-height: 1.1;
+  }
+  .sayedstack-project-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  .sayedstack-project-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    flex: none;
+  }
+  .sayedstack-components {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sayedstack-components li {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+    padding: 18px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 3px 3px 0 var(--shadow-ink);
+  }
+  .sayedstack-components h3 {
+    margin: 0 0 4px;
+    font-size: 19px;
+  }
+  .sayedstack-components p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .sayedstack-components a,
+  .sayedstack-rights a {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    text-underline-offset: 3px;
+  }
+  .sayedstack-rights {
+    margin: 19px 0 0;
+  }
+  @media (max-width: 1100px) {
+    .sayedstack-project-head {
+      align-items: start;
+      flex-direction: column;
+    }
+    .sayedstack-components {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 620px) {
+    .sayedstack-components {
+      grid-template-columns: 1fr;
+    }
+    .sayedstack-project-actions {
+      width: 100%;
+    }
+    .sayedstack-project-actions .button {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>

@@ -6,3 +6,4 @@ pnpm-lock.yaml
 public/icons/
 src/lib/content/api-types.ts
 src/lib/content/openapi.json
+src/data/current-cv.md

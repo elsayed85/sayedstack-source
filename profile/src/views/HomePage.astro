@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import InlineText from '../components/InlineText.astro';
 import { stripInlineLinks } from '../lib/inline-links';
 import SectionHeading from '../components/SectionHeading.astro';
+import SayedStackProject from '../components/SayedStackProject.astro';
 import LatestPosts from '../components/LatestPosts.astro';
 import TaglineReveal from '../components/TaglineReveal.astro';
 import ContactCta from '../components/ContactCta.astro';
@@ -249,6 +250,8 @@ const career = getExperience(lang).map((group) => {
       ))}
     </div>
   </section>
+
+  <SayedStackProject lang={lang} />
 
   <section class="section-pad container" aria-labelledby="experience-heading">
     <SectionHeading

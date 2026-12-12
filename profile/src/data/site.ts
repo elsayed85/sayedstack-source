@@ -6,7 +6,7 @@ export const site = {
   shortName: identity.shortName,
   email: identity.email,
   description:
-    'Elsayed Abdulrahman is a Senior AI Engineer and Team Lead in Munich. Experience in backend systems and AI agents, and writing about LLMs, MCP, RAG and evaluation.',
+    'Elsayed Abdulrahman is a senior AI agents and backend engineer in Munich. He builds distributed services in Python, PHP, TypeScript and Go and production agent systems.',
   assets: brand.assets,
   resume: identity.resume,
   socials: [

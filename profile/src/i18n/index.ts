@@ -46,7 +46,7 @@ export const visualLabels: Record<
 };
 
 const en = {
-  role: 'Senior AI Engineer',
+  role: 'Senior AI Agents & Backend Engineer',
   skip: 'Skip to content',
   nav: {
     home: 'Home',
@@ -62,7 +62,7 @@ const en = {
     footerNavigation: 'Footer navigation',
   },
   footer: {
-    tagline: 'Senior AI Engineer and Team Lead, building AI agents.',
+    tagline: 'Senior AI agents and backend engineer in Munich.',
     location: 'Based in Munich, Germany',
     explore: 'Explore',
     elsewhere: 'Elsewhere',
@@ -90,7 +90,7 @@ const en = {
     imagePreview: 'Expanded image',
   },
   home: {
-    kicker: 'Senior AI Engineer · Team Lead · Munich',
+    kicker: 'Senior AI Agents · Backend Engineer · Munich',
     heroStart: 'Backend engineer,',
     heroMark: 'now building',
     heroEnd: 'AI agents',
@@ -107,7 +107,7 @@ const en = {
       'Code review',
       'Ownership',
       'Incident response',
-      'Mentoring',
+      'Observability',
       'Technical writing',
       'Delivery',
     ],
@@ -262,7 +262,7 @@ const en = {
 
 // Each language is written for its own readers, not translated sentence by sentence from English.
 const de = {
-  role: 'Senior AI Engineer',
+  role: 'Senior Engineer für KI-Agenten und Backend',
   skip: 'Zum Inhalt springen',
   nav: {
     home: 'Start',
@@ -278,7 +278,7 @@ const de = {
     footerNavigation: 'Footernavigation',
   },
   footer: {
-    tagline: 'Senior AI Engineer und Teamlead. Ich baue KI-Agenten.',
+    tagline: 'Senior Engineer für KI-Agenten und Backend in München.',
     location: 'München, Deutschland',
     explore: 'Seiten',
     elsewhere: 'Profile',
@@ -306,7 +306,7 @@ const de = {
     imagePreview: 'Vergrößertes Bild',
   },
   home: {
-    kicker: 'Senior AI Engineer · Teamlead · München',
+    kicker: 'KI-Agenten · Backend Engineering · München',
     heroStart: 'Backend-Engineer,',
     heroMark: 'heute baue ich',
     heroEnd: 'KI‑Agenten', // Non-breaking hyphen keeps the word whole.
@@ -322,7 +322,7 @@ const de = {
       'Code-Reviews',
       'Ownership',
       'Incident Response',
-      'Mentoring',
+      'Observability',
       'Technisches Schreiben',
       'Verlässlich liefern',
     ],
@@ -475,7 +475,7 @@ const de = {
 
 // Modern Standard Arabic: written as an Arabic professional would write it, not as a translation.
 const ar = {
-  role: 'مهندس ذكاء اصطناعي أول',
+  role: 'مهندس أول لوكلاء الذكاء الاصطناعي والـ Backend',
   skip: 'الانتقال إلى المحتوى',
   nav: {
     home: 'الرئيسية',
@@ -491,7 +491,7 @@ const ar = {
     footerNavigation: 'روابط الموقع',
   },
   footer: {
-    tagline: 'مهندس ذكاء اصطناعي أول وقائد فريق، أبني AI agents.',
+    tagline: 'مهندس أول لوكلاء الذكاء الاصطناعي والـ Backend في ميونخ.',
     location: 'ميونخ، ألمانيا',
     explore: 'صفحات الموقع',
     elsewhere: 'تجدني أيضًا على',
@@ -519,7 +519,7 @@ const ar = {
     imagePreview: 'صورة مكبّرة',
   },
   home: {
-    kicker: 'مهندس ذكاء اصطناعي أول · قائد فريق · ميونخ',
+    kicker: 'AI agents · Backend · ميونخ',
     heroStart: 'مهندس Backend،',
     heroMark: 'أصبحتُ أبني',
     heroEnd: 'AI agents',
@@ -535,7 +535,7 @@ const ar = {
       'Code review',
       'Ownership',
       'Incident response',
-      'Mentoring',
+      'الرصد والتتبّع',
       'الكتابة التقنية',
       'الالتزام بالتسليم',
     ],
@@ -688,7 +688,7 @@ const ar = {
 // Saudi (Gulf) Arabic: how a Saudi engineer talks about their work. Technical terms stay in
 // English where Saudi developers use them that way. Blog articles stay in the shared Arabic collection.
 const arGulf: typeof en = {
-  role: 'مهندس ذكاء اصطناعي أول',
+  role: 'مهندس أول لوكلاء الذكاء الاصطناعي والـ Backend',
   skip: 'روح للمحتوى',
   nav: {
     ...ar.nav,
@@ -698,7 +698,7 @@ const arGulf: typeof en = {
     arabicVariant: 'اختر اللهجة',
   },
   footer: {
-    tagline: 'مهندس ذكاء اصطناعي أول وقائد فريق، أبني AI agents.',
+    tagline: 'مهندس أول للـ AI agents والباك إند في ميونخ.',
     location: 'ساكن في ميونخ، ألمانيا',
     explore: 'تصفّح الموقع',
     elsewhere: 'تلقاني هنا',
@@ -715,7 +715,7 @@ const arGulf: typeof en = {
     relatedNotes: 'اقرأ بعد',
   },
   home: {
-    kicker: 'مهندس ذكاء اصطناعي أول · قائد فريق · ميونخ',
+    kicker: 'AI agents · باك إند · ميونخ',
     heroStart: 'مهندس باك إند،',
     heroMark: 'والحين أبني',
     heroEnd: 'AI agents',
@@ -882,7 +882,7 @@ const arGulf: typeof en = {
 // Egyptian Arabic: how an Egyptian developer talks about their work. Technical terms stay in
 // English where Egyptian developers use them that way. Blog articles stay in the shared Arabic collection.
 const arEgyptian: typeof en = {
-  role: 'مهندس ذكاء اصطناعي سينيور',
+  role: 'مهندس سينيور للـ AI agents والباك إند',
   skip: 'روح للمحتوى',
   nav: {
     ...ar.nav,
@@ -892,7 +892,7 @@ const arEgyptian: typeof en = {
     arabicVariant: 'اختار اللهجة',
   },
   footer: {
-    tagline: 'مهندس ذكاء اصطناعي سينيور وتيم ليد، ببني AI agents.',
+    tagline: 'مهندس سينيور للـ AI agents والباك إند في ميونخ.',
     location: 'عايش في ميونخ، ألمانيا',
     explore: 'في الموقع',
     elsewhere: 'هتلاقيني هنا',
@@ -910,7 +910,7 @@ const arEgyptian: typeof en = {
     relatedNotes: 'اقرا كمان',
   },
   home: {
-    kicker: 'مهندس ذكاء اصطناعي سينيور · تيم ليد · ميونخ',
+    kicker: 'AI agents · باك إند · ميونخ',
     heroStart: 'مهندس باك إند،',
     heroMark: 'ودلوقتي ببني',
     heroEnd: 'AI agents',

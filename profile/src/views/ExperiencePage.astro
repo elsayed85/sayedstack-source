@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import InlineText from '../components/InlineText.astro';
+import SayedStackProject from '../components/SayedStackProject.astro';
 import { identity } from '../data/identity';
 import { site } from '../data/site';
 import { careerStart, getEducation, getExperience, getVolunteering } from '../data/experience';
@@ -133,6 +134,7 @@ const groups = getExperience(lang).map((group) => {
       </article>
     </div>
   </section>
+  <SayedStackProject lang={lang} />
   {ask && (
     <section class="container experience-conversation" data-experience-ask>
       <div>

@@ -4,14 +4,14 @@ const en = {
   homeAction: 'For hiring teams',
   footerAction: 'For hiring teams',
   pageTitle: 'For hiring teams',
-  meta: 'The short version of Elsayed Abdulrahman’s experience for hiring teams: Senior AI Engineer and Team Lead in Munich, with a one-page résumé.',
+  meta: 'The short version of Elsayed Abdulrahman’s experience for hiring teams: AI agents, backend engineering and a public SayedStack project in Munich.',
   eyebrow: 'For hiring teams',
-  title: 'Senior AI Engineer and Team Lead in Munich.',
+  title: 'Senior AI Agents & Backend Engineer in Munich.',
   // {years} is replaced with the years since the career start.
   intro:
     'I’m Sayed. I build AI agents on top of {years}+ years of backend engineering, and I lead an engineering team. If you are hiring for GenAI or backend roles, here is the short version. The [full experience](/experience) and [what I write about](/blog) go deeper.',
   download: 'Download résumé',
-  pdfNote: 'English PDF · one page',
+  pdfNote: 'English PDF · current CV',
   snapshot: 'In short',
   snapshotItems: [
     'Building GenAI systems since 2025: AI agents, MCP, RAG and multi-agent systems.',
@@ -35,13 +35,13 @@ const de: RecruiterCopy = {
   homeAction: 'Für Recruiting-Teams',
   footerAction: 'Für Recruiting-Teams',
   pageTitle: 'Für Recruiting-Teams',
-  meta: 'Elsayed Abdulrahman auf einen Blick für Recruiting-Teams: Senior AI Engineer und Teamlead in München, mit einseitigem Lebenslauf.',
+  meta: 'Elsayed Abdulrahman auf einen Blick für Recruiting-Teams: KI-Agenten, Backend-Engineering und das öffentliche Projekt SayedStack in München.',
   eyebrow: 'Für Recruiting-Teams',
-  title: 'Senior AI Engineer und Teamlead in München.',
+  title: 'Senior Engineer für KI-Agenten und Backend in München.',
   intro:
     'Ich bin Sayed. Ich baue KI-Agenten, mit über {years} Jahren Backend-Erfahrung als Fundament, und leite ein Engineering-Team. Wenn du eine Stelle im Bereich GenAI oder Backend besetzt, findest du hier das Wichtigste. Mehr dazu in meinem [Werdegang](/experience) und im [Blog](/blog).',
   download: 'Lebenslauf herunterladen',
-  pdfNote: 'PDF auf Englisch · eine Seite',
+  pdfNote: 'Aktueller Lebenslauf · PDF auf Englisch',
   snapshot: 'Auf einen Blick',
   snapshotItems: [
     'Seit 2025 baue ich GenAI-Systeme: KI-Agenten, MCP, RAG und Multi-Agent-Systeme.',
@@ -64,13 +64,13 @@ const ar: RecruiterCopy = {
   homeAction: 'لفرق التوظيف',
   footerAction: 'لفرق التوظيف',
   pageTitle: 'لفرق التوظيف',
-  meta: 'ملخص سريع لخبرة السيد عبد الرحمن لفرق التوظيف: مهندس ذكاء اصطناعي أول وقائد فريق في ميونخ، مع سيرة ذاتية من صفحة واحدة.',
+  meta: 'ملخص خبرة السيد عبد الرحمن لفرق التوظيف: وكلاء الذكاء الاصطناعي وهندسة الـ Backend ومشروع SayedStack العلني في ميونخ.',
   eyebrow: 'لفرق التوظيف',
-  title: 'مهندس ذكاء اصطناعي أول وقائد فريق في ميونخ.',
+  title: 'مهندس أول لوكلاء الذكاء الاصطناعي والـ Backend في ميونخ.',
   intro:
     'أنا سيد. أبني AI agents على خبرة تتجاوز {years} سنوات في الـ Backend، وأقود فريقًا هندسيًا. إن كانت لديك وظيفة في GenAI أو Backend، فهذا ملخص سريع، والتفاصيل في [صفحة الخبرة](/experience) و[المدونة](/blog).',
   download: 'تنزيل السيرة الذاتية',
-  pdfNote: 'PDF بالإنجليزية · صفحة واحدة',
+  pdfNote: 'السيرة الحالية · PDF بالإنجليزية',
   snapshot: 'نظرة سريعة',
   snapshotItems: [
     'أبني أنظمة GenAI منذ 2025: الـ AI agents والـ MCP والـ RAG والـ multi-agent systems.',
@@ -90,11 +90,11 @@ const ar: RecruiterCopy = {
 
 const arGulf: RecruiterCopy = {
   ...ar,
-  meta: 'ملخص سريع عن خبرة السيد عبد الرحمن لفرق التوظيف: مهندس ذكاء اصطناعي أول وقائد فريق في ميونخ، ومعه سي في من صفحة وحدة.',
+  meta: 'ملخص خبرة السيد عبد الرحمن لفرق التوظيف: AI agents والباك إند ومشروع SayedStack العلني في ميونخ.',
   intro:
     'أنا سيد. أبني AI agents على خبرة أكثر من {years} سنين في الباك إند، وأقود فريق هندسي. إذا عندك وظيفة في GenAI أو الباك إند، هذا ملخص سريع، والتفاصيل تلقاها في [صفحة الخبرة](/experience) و[المدونة](/blog).',
   download: 'حمّل السي في',
-  pdfNote: 'PDF بالإنجليزي · صفحة وحدة',
+  pdfNote: 'السي في الحالي · PDF بالإنجليزي',
   snapshot: 'باختصار',
   snapshotItems: [
     'أبني أنظمة GenAI من 2025: الـ AI agents والـ MCP والـ RAG والـ multi-agent systems.',
@@ -112,12 +112,12 @@ const arGulf: RecruiterCopy = {
 
 const arEgyptian: RecruiterCopy = {
   ...ar,
-  meta: 'ملخص سريع عن خبرة السيد عبد الرحمن لفرق التوظيف: مهندس ذكاء اصطناعي سينيور وتيم ليد في ميونخ، ومعاه CV من صفحة واحدة.',
-  title: 'مهندس ذكاء اصطناعي سينيور وتيم ليد في ميونخ.',
+  meta: 'ملخص خبرة السيد عبد الرحمن لفرق التوظيف: AI agents والباك إند ومشروع SayedStack العلني في ميونخ.',
+  title: 'مهندس سينيور للـ AI agents والـ Backend في ميونخ.',
   intro:
     'أنا سيد. ببني AI agents على خبرة أكتر من {years} سنين باك إند، وماسك تيم هندسي. لو عندك وظيفة في GenAI أو باك إند، ده ملخص سريع، والتفاصيل في [صفحة الخبرة](/experience) و[المدونة](/blog).',
   download: 'نزّل الـ CV',
-  pdfNote: 'PDF إنجليزي · صفحة واحدة',
+  pdfNote: 'الـ CV الحالي · PDF إنجليزي',
   snapshot: 'من الآخر',
   snapshotItems: [
     'ببني أنظمة GenAI من 2025: الـ AI agents والـ MCP والـ RAG والـ multi-agent systems.',

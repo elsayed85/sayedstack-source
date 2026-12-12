@@ -24,7 +24,7 @@ function person(origin: string): Record<string, unknown> {
       new URL(site.assets.portrait, origin).toString(),
       new URL(site.assets.logo, origin).toString(),
     ],
-    jobTitle: 'Senior AI Engineer',
+    jobTitle: 'Senior AI Agents & Backend Engineer',
     worksFor: { '@type': 'Organization', name: 'innoscripta SE' },
     sameAs: site.socials
       .filter((item) => item.href.startsWith('https://'))

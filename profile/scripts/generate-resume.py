@@ -1,147 +1,150 @@
-"""Generate the tracked one-page English résumé from site identity and career data.
+"""Generate the public résumé PDF from the reviewed Markdown CV.
 
-Run with a Python environment that includes reportlab, for example the bundled
-Codex workspace Python. The PDF is saved once in public/ and served statically.
+The Markdown source is a tracked copy of sayedstack-source/CV.md. Keep it in
+sync when the public CV changes, then run:
+
+    uv run --with reportlab python scripts/generate-resume.py
 """
 
-import json
-import subprocess
+from __future__ import annotations
+
+import html
+import re
 from pathlib import Path
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.utils import simpleSplit
-from reportlab.pdfgen import canvas
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate
 
 
 ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "src" / "data" / "current-cv.md"
 OUTPUT = ROOT / "public" / "resume" / "elsayed-abdulrahman-resume.pdf"
-DATA = json.loads(subprocess.check_output(["node", "scripts/resume-data.mjs"], cwd=ROOT))
 
 INK = colors.HexColor("#1e1d1a")
 MUTED = colors.HexColor("#625f59")
+CORAL = colors.HexColor("#c95840")
 YELLOW = colors.HexColor("#ffd54b")
-CORAL = colors.HexColor("#f07458")
 PAPER = colors.HexColor("#fffefa")
 PAGE_W, PAGE_H = A4
-LEFT = 48
-RIGHT = PAGE_W - 48
-WIDTH = RIGHT - LEFT
+
+TOKEN = re.compile(r"\[([^\]]+)\]\((https?://[^)]+|mailto:[^)]+)\)|\*\*([^*]+)\*\*")
 
 
-def clean(value):
-    return value.replace("—", "-").replace("–", "-").replace("’", "'").replace("·", "|")
+def plain(value: str) -> str:
+    """Keep standard PDF fonts and extracted text readable."""
+    return (
+        value.replace("—", " - ")
+        .replace("–", "-")
+        .replace("‑", "-")
+        .replace("·", " | ")
+        .replace("’", "'")
+        .replace("“", '"')
+        .replace("”", '"')
+    )
 
 
-def wrapped(pdf, value, x, y, width, *, font="Helvetica", size=10, leading=15, color=INK):
-    pdf.setFont(font, size)
-    pdf.setFillColor(color)
-    for line in simpleSplit(clean(value), font, size, width):
-        pdf.drawString(x, y, line)
-        y -= leading
-    return y
+def markup(value: str) -> str:
+    value = plain(value)
+    parts: list[str] = []
+    offset = 0
+    for token in TOKEN.finditer(value):
+        parts.append(html.escape(value[offset : token.start()]))
+        if token.group(1) is not None:
+            label = html.escape(token.group(1))
+            url = html.escape(token.group(2), quote=True)
+            parts.append(f'<link href="{url}" color="#a14331"><u>{label}</u></link>')
+        else:
+            parts.append(f"<b>{html.escape(token.group(3))}</b>")
+        offset = token.end()
+    parts.append(html.escape(value[offset:]))
+    return "".join(parts)
 
 
-def section(pdf, label, y):
-    pdf.setStrokeColor(INK)
-    pdf.setLineWidth(1)
-    pdf.line(LEFT, y + 12, RIGHT, y + 12)
-    pdf.setFont("Helvetica-Bold", 9)
-    pdf.setFillColor(CORAL)
-    pdf.drawString(LEFT, y - 2, label.upper())
-    return y - 26
+styles = {
+    "name": ParagraphStyle("Name", fontName="Helvetica-Bold", fontSize=23, leading=27, textColor=INK, spaceAfter=5),
+    "contact": ParagraphStyle("Contact", fontName="Helvetica", fontSize=9, leading=13, textColor=MUTED, spaceAfter=13),
+    "section": ParagraphStyle("Section", fontName="Helvetica-Bold", fontSize=11, leading=14, textColor=CORAL, spaceBefore=15, spaceAfter=7, keepWithNext=True),
+    "position": ParagraphStyle("Position", fontName="Helvetica-Bold", fontSize=11, leading=15, textColor=INK, spaceAfter=6, keepWithNext=True),
+    "heading": ParagraphStyle("Heading", fontName="Helvetica-Bold", fontSize=11, leading=15, textColor=INK, spaceBefore=9, spaceAfter=4, keepWithNext=True),
+    "body": ParagraphStyle("Body", fontName="Helvetica", fontSize=9.5, leading=14, textColor=INK, spaceAfter=6),
+    "role": ParagraphStyle("Role", fontName="Helvetica", fontSize=9.2, leading=13, textColor=MUTED, spaceAfter=4, keepWithNext=True),
+    "bullet": ParagraphStyle("Bullet", fontName="Helvetica", fontSize=9.2, leading=13.5, textColor=INK, leftIndent=11, firstLineIndent=-9, spaceAfter=4),
+}
+
+
+def draw_page(canvas, doc):
+    canvas.saveState()
+    canvas.setFillColor(PAPER)
+    canvas.rect(0, 0, PAGE_W, PAGE_H, fill=1, stroke=0)
+    canvas.setFillColor(YELLOW)
+    canvas.rect(0, PAGE_H - 12, PAGE_W, 12, fill=1, stroke=0)
+    canvas.setStrokeColor(INK)
+    canvas.setLineWidth(0.6)
+    canvas.line(43, 37, PAGE_W - 43, 37)
+    canvas.setFillColor(MUTED)
+    canvas.setFont("Helvetica", 8)
+    canvas.drawString(43, 25, "Elsayed Abdulrahman | Munich, Germany")
+    canvas.drawRightString(PAGE_W - 43, 25, str(doc.page))
+    canvas.restoreState()
 
 
 def make_pdf():
+    markdown = SOURCE.read_text(encoding="utf-8")
+    if "### SayedStack" not in markdown or "sayedstack-source/tree/main/architecture" not in markdown:
+        raise ValueError("The public CV copy is missing the SayedStack project or component links")
+
+    story = []
+    section = ""
+    for raw in markdown.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("# "):
+            story.append(Paragraph(markup(line[2:]), styles["name"]))
+        elif line.startswith("## "):
+            section = line[3:]
+            story.append(Paragraph(markup(section.upper()), styles["section"]))
+            rule = HRFlowable(width="100%", thickness=0.6, color=INK, spaceAfter=5)
+            rule.keepWithNext = True
+            story.append(rule)
+        elif line.startswith("### "):
+            story.append(Paragraph(markup(line[4:]), styles["heading"]))
+        elif line.startswith("- "):
+            story.append(Paragraph("&#8226; " + markup(line[2:]), styles["bullet"]))
+        elif line.startswith("Munich, Germany"):
+            contacts = line.replace(
+                "el.sid.kamal.1999@gmail.com",
+                "[el.sid.kamal.1999@gmail.com](mailto:el.sid.kamal.1999@gmail.com)",
+            ).replace(
+                "sayedstack.com", "[sayedstack.com](https://sayedstack.com/)"
+            ).replace(
+                "github.com/elsayed85", "[github.com/elsayed85](https://github.com/elsayed85)"
+            ).replace(
+                "linkedin.com/in/elsayed85",
+                "[linkedin.com/in/elsayed85](https://www.linkedin.com/in/elsayed85/)",
+            )
+            story.append(Paragraph(markup(contacts), styles["contact"]))
+        elif line.startswith("**") and " · " in line and section == "Experience":
+            story.append(Paragraph(markup(line), styles["role"]))
+        elif section == "Summary" and line.startswith("Senior AI Agents"):
+            story.append(Paragraph(markup(line), styles["position"]))
+        else:
+            story.append(Paragraph(markup(line), styles["body"]))
+
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    pdf = canvas.Canvas(str(OUTPUT), pagesize=A4)
-    pdf.setTitle("Elsayed Abdulrahman - Resume")
-    pdf.setAuthor(DATA["identity"]["name"])
-    pdf.setFillColor(PAPER)
-    pdf.rect(0, 0, PAGE_W, PAGE_H, fill=1, stroke=0)
-    pdf.setFillColor(YELLOW)
-    pdf.rect(0, PAGE_H - 16, PAGE_W, 16, fill=1, stroke=0)
-
-    identity = DATA["identity"]
-    y = PAGE_H - 62
-    pdf.setFillColor(INK)
-    pdf.setFont("Helvetica-Bold", 25)
-    pdf.drawString(LEFT, y, identity["name"])
-    y -= 25
-    pdf.setFont("Helvetica-Bold", 11)
-    pdf.drawString(LEFT, y, "Senior AI Engineer · Team Lead")
-    pdf.setFillColor(MUTED)
-    pdf.setFont("Helvetica", 10)
-    pdf.drawRightString(RIGHT, y, identity["location"])
-    y -= 23
-
-    contacts = [
-        (identity["email"], "mailto:" + identity["email"]),
-        ("github.com/elsayed85", identity["github"]),
-        ("linkedin.com/in/elsayed85", identity["linkedin"]),
-    ]
-    x = LEFT
-    pdf.setFillColor(INK)
-    pdf.setFont("Helvetica", 9)
-    for label, url in contacts:
-        width = pdf.stringWidth(label, "Helvetica", 9)
-        pdf.drawString(x, y, label)
-        pdf.linkURL(url, (x, y - 2, x + width, y + 10), relative=0)
-        x += width + 23
-    y -= 42
-
-    y = section(pdf, "Profile", y)
-    y = wrapped(pdf, identity["resumeSummary"], LEFT, y, WIDTH, size=10, leading=15)
-    y -= 18
-
-    y = section(pdf, "Core skills", y)
-    y = wrapped(pdf, " · ".join(identity["resumeSkills"]), LEFT, y, WIDTH, size=9, leading=13)
-    y -= 16
-
-    y = section(pdf, "Experience", y)
-    for group in DATA["groups"]:
-        pdf.setFillColor(INK)
-        pdf.setFont("Helvetica-Bold", 11)
-        pdf.drawString(LEFT, y, clean(group["name"]))
-        pdf.setFont("Helvetica", 9)
-        pdf.setFillColor(MUTED)
-        pdf.drawRightString(RIGHT, y, clean(group["meta"]))
-        y -= 16
-        for role in group["roles"]:
-            pdf.setFont("Helvetica-Bold", 9.5)
-            pdf.setFillColor(INK)
-            pdf.drawString(LEFT + 10, y, clean(role["title"]))
-            pdf.setFont("Helvetica", 8.5)
-            pdf.setFillColor(MUTED)
-            pdf.drawRightString(RIGHT, y, clean(role["period"]))
-            y -= 13
-            if role["summary"]:
-                y = wrapped(pdf, role["summary"], LEFT + 10, y, WIDTH - 10, size=9, leading=12, color=MUTED)
-            for bullet in role["bullets"]:
-                pdf.setFillColor(CORAL)
-                pdf.circle(LEFT + 13, y + 3, 1.8, fill=1, stroke=0)
-                y = wrapped(pdf, bullet, LEFT + 20, y, WIDTH - 20, size=9, leading=12, color=MUTED)
-            y -= 5
-        y -= 8
-
-    education = DATA["education"]
-    y = section(pdf, "Education", y)
-    pdf.setFont("Helvetica-Bold", 10)
-    pdf.setFillColor(INK)
-    pdf.drawString(LEFT, y, f"{education['degree']}, {education['school']}")
-    pdf.setFont("Helvetica", 9)
-    pdf.setFillColor(MUTED)
-    pdf.drawRightString(RIGHT, y, clean(f"{education['years']} · {education['grade']}"))
-    y -= 10
-
-    pdf.setStrokeColor(INK)
-    pdf.line(LEFT, 43, RIGHT, 43)
-    pdf.setFont("Helvetica", 8)
-    pdf.setFillColor(MUTED)
-    pdf.drawString(LEFT, 29, clean("Full experience and writing: see the portfolio and linkedin.com/in/elsayed85."))
-    if y < 65:
-        raise RuntimeError(f"Résumé content reached the footer: y={y}")
-    pdf.save()
+    doc = SimpleDocTemplate(
+        str(OUTPUT),
+        pagesize=A4,
+        leftMargin=43,
+        rightMargin=43,
+        topMargin=43,
+        bottomMargin=50,
+        title="Elsayed Abdulrahman - CV",
+        author="Elsayed Abdulrahman",
+    )
+    doc.build(story, onFirstPage=draw_page, onLaterPages=draw_page)
     print(OUTPUT)
 
 
