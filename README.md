@@ -2,6 +2,8 @@
 
 SayedStack is Elsayed Abdulrahman's personal publishing and communication platform. The [live website](https://sayedstack.com/) connects a Go identity service, Python APIs, a React admin console, Astro frontends and a Docker-based deployment stack. The services were developed in separate private repositories; this repository is a curated snapshot so recruiters and other readers can inspect the implementation together.
 
+[Read the current AI/backend CV](CV.md) · [Open the live website](https://sayedstack.com/)
+
 I used Claude and Codex as coding agents to speed up implementation. I made the product, architecture, service-boundary, security, acceptance-criteria, review and integration decisions. The implementation components include READMEs and automated tests.
 
 | Component | Source | Public endpoint |
