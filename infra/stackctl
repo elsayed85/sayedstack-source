@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+from sayedstack_ctl.cli import main
+
+
+raise SystemExit(main())

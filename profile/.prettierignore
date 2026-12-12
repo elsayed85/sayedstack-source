@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+package-lock.json
+pnpm-lock.yaml
+public/icons/
+src/lib/content/api-types.ts
+src/lib/content/openapi.json

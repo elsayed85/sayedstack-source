@@ -1,0 +1,17 @@
+{{template "head"}}<title>Sign in · SayedStack</title>
+</head>
+<body>
+<main class="card">
+  <p class="eyebrow">SayedStack</p>
+  <h1>Sign in to {{.ClientName}}</h1>
+  {{range .Choices}}
+  <a class="button" href="{{.URL}}">
+    {{.Icon}}
+    Continue with {{.Label}}
+  </a>
+  {{end}}
+  <p class="note">We read only your public profile from the account you choose: its user ID, username, name and avatar. Nothing else.{{range .Choices}}{{with .Note}} {{.}}{{end}}{{end}}</p>
+  <p class="note"><a href="{{.HomeURL}}">Back to {{.HomeLabel}}</a></p>
+</main>
+</body>
+</html>

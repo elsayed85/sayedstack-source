@@ -1,0 +1,18 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+type Props = { latex: string; caption?: string };
+const { latex, caption } = Astro.props;
+const html = katex.renderToString(latex, {
+  displayMode: true,
+  throwOnError: true,
+  trust: false,
+  output: 'htmlAndMathml',
+});
+---
+
+<figure class="article-equation">
+  <div class="article-equation-math" set:html={html} />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

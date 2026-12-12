@@ -1,0 +1,18 @@
+---
+// Rendered on each request from the Content API (ADR 0013); see src/lib/content/routes.ts for the paths.
+import BlogView from '../../../views/BlogView.astro';
+import { resolveBlogPage } from '../../../lib/content/page';
+import { notFound } from '../../../lib/content/responses';
+import { siteLanguages, type Language } from '../../../i18n';
+
+export const prerender = false;
+
+const lang = Astro.params.lang as Language;
+if (!(siteLanguages as readonly string[]).includes(lang)) return notFound();
+const page = await resolveBlogPage(lang, Astro.params.path, Astro.url);
+if (page instanceof Response) return page;
+if (page.route.type === 'postGone') Astro.response.status = 404;
+Astro.response.headers.set('Cache-Control', 'no-cache');
+---
+
+<BlogView lang={lang} {...page} />

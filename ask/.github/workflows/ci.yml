@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main] # main is tested by deploy.yml before it deploys
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Tool versions are pinned so a new release cannot block an unrelated deploy.
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.12.7"
+          enable-cache: true
+      - name: Install (locked)
+        run: uv sync --frozen
+      - name: Lint, formatting and import rules
+        run: make lint
+      - name: Types
+        run: make typecheck
+      - name: Known vulnerabilities in dependencies
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements.txt -o "$RUNNER_TEMP/requirements.txt"
+          uvx --from pip-audit==2.9.0 pip-audit --strict --disable-pip --requirement "$RUNNER_TEMP/requirements.txt"
+      - name: Unit, API and PostgreSQL tests (Testcontainers), including the OpenAPI snapshot
+        run: uv run pytest
+      - name: Image builds
+        run: docker build --tag sayedstack-ask:ci .

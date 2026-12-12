@@ -1,0 +1,17 @@
+---
+type Metric = { value: string; label: string; note?: string };
+type Props = { items: Metric[] };
+
+const { items } = Astro.props;
+if (!items.length || items.length > 4) throw new Error('MetricGrid needs one to four metrics.');
+---
+
+<div class="article-metrics">
+  {items.map((item) => (
+    <div class="article-metric">
+      <strong>{item.value}</strong>
+      <span>{item.label}</span>
+      {item.note && <small>{item.note}</small>}
+    </div>
+  ))}
+</div>

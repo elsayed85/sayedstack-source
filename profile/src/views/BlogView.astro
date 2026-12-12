@@ -1,0 +1,63 @@
+---
+import BlogPostPage from './BlogPostPage.astro';
+import PostListingPage from './PostListingPage.astro';
+import SeriesPage from './SeriesPage.astro';
+import TermsPage from './TermsPage.astro';
+import MdxBody from '../components/article/MdxBody.astro';
+import type { ResolvedBlogPage } from '../lib/content/page';
+import type { Language } from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { localPath } from '../i18n';
+import { contentLanguage } from '../i18n/routing';
+
+type Props = ResolvedBlogPage & { lang: Language };
+const { lang, route, body } = Astro.props;
+const gone = {
+  en: [
+    'This post is no longer published.',
+    'The question and its answer are still on Ask. You can find other posts in the blog.',
+    'Browse the blog',
+  ],
+  de: [
+    'Dieser Beitrag ist nicht mehr veröffentlicht.',
+    'Die Frage und ihre Antwort bleiben auf Ask. Weitere Beiträge findest du im Blog.',
+    'Zum Blog',
+  ],
+  ar: [
+    'لم يعد هذا المقال منشورًا.',
+    'يبقى السؤال وإجابته على Ask. يمكنك قراءة مقالات أخرى في المدونة.',
+    'تصفّح المدونة',
+  ],
+}[contentLanguage(lang)];
+---
+
+{route.type === 'postGone' && (
+  <BaseLayout lang={lang} title={gone[0]} noindex>
+    <section class="container section-pad">
+      <h1>{gone[0]}</h1>
+      <p>{gone[1]}</p>
+      <a class="button button-yellow" href={localPath(lang, '/blog')}>
+        {gone[2]}
+      </a>
+    </section>
+  </BaseLayout>
+)}
+
+{route.type === 'listing' && <PostListingPage lang={lang} route={route} />}
+{route.type === 'topics' && <TermsPage lang={lang} type="topics" terms={route.topics} />}
+{route.type === 'seriesIndex' && <TermsPage lang={lang} type="series" terms={route.series} />}
+{route.type === 'series' && <SeriesPage lang={lang} series={route.series} />}
+{route.type === 'post' && body && (
+  <BlogPostPage
+    lang={lang}
+    post={route.post}
+    alternates={route.alternates}
+    switchPaths={route.switchPaths}
+    fallback={route.fallback}
+    cacheKey={body.cacheKey}
+    cached={body.cached}
+    headings={body.prepared?.headings}
+  >
+    {body.prepared && <MdxBody slot="body" nodes={body.prepared.nodes} />}
+  </BlogPostPage>
+)}

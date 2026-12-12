@@ -1,0 +1,44 @@
+---
+import { navigation, site } from '../data/site';
+import SocialLinks from './SocialLinks.astro';
+import { copy, localPath, type Language } from '../i18n';
+import { recruiterCopy } from '../i18n/recruiter';
+import { askLabel, askUrl, workLabel } from '../i18n/ask';
+import { privacyCopy } from '../i18n/privacy';
+type Props = { lang: Language };
+const { lang } = Astro.props;
+const c = copy[lang];
+const ask = askUrl();
+---
+
+<footer class="site-footer">
+  <div class="container footer-main">
+    <div>
+      <a class="footer-name" href={localPath(lang)}>
+        Sayed<span>.</span>
+      </a>
+      <p>{c.footer.tagline}</p>
+      <span class="footer-location">{c.footer.location}</span>
+    </div>
+    <nav aria-label={c.nav.footerNavigation}>
+      <span class="eyebrow">{c.footer.explore}</span>
+      {navigation.map((item) => (
+        <a href={localPath(lang, item.href)}>{c.nav[item.key]}</a>
+      ))}
+      <a href={localPath(lang, '/contact')}>{c.contact.pageTitle}</a>
+      <a href={localPath(lang, '/recruiter')}>{recruiterCopy[lang].footerAction}</a>
+      {ask && <a href={ask}>{askLabel[lang]}</a>}
+      {ask && <a href={new URL('/work', ask).href}>{workLabel[lang]}</a>}
+    </nav>
+    <div class="footer-social">
+      <span class="eyebrow">{c.footer.elsewhere}</span>
+      <SocialLinks lang={lang} />
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>
+      © {new Date().getFullYear()} {site.shortName}
+    </span>
+    <a href={localPath(lang, '/privacy')}>{privacyCopy[lang].title}</a>
+  </div>
+</footer>

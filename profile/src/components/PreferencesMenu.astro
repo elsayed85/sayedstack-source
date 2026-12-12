@@ -1,0 +1,34 @@
+---
+import LanguageSwitcher from './LanguageSwitcher.astro';
+import ThemeSwitcher from './ThemeSwitcher.astro';
+import { copy, type Language } from '../i18n';
+import { themeCopy } from '../i18n/theme';
+
+type Props = {
+  path: string;
+  lang: Language;
+  switchPath?: string;
+  alternatePaths?: Partial<Record<Language, string>>;
+};
+const { path, lang, switchPath, alternatePaths } = Astro.props;
+---
+
+<details class="site-preferences" data-site-preferences>
+  <summary aria-label={themeCopy[lang].preferences} title={themeCopy[lang].preferences}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="M3 12h18M12 3c3 2.4 4.5 5.4 4.5 9S15 18.6 12 21c-3-2.4-4.5-5.4-4.5-9S9 5.4 12 3Z"></path>
+    </svg>
+  </summary>
+  <div class="preferences-panel">
+    <span class="eyebrow">{copy[lang].nav.language}</span>
+    <LanguageSwitcher
+      appearance="panel"
+      path={path}
+      lang={lang}
+      switchPath={switchPath}
+      alternatePaths={alternatePaths}
+    />
+    <ThemeSwitcher lang={lang} />
+  </div>
+</details>

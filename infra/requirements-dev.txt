@@ -1,0 +1,4 @@
+ansible-core>=2.15,<2.16
+ansible-lint>=6.22,<7
+black>=24,<27
+ruff>=0.8,<1

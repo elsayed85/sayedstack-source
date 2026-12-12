@@ -1,0 +1,41 @@
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--mantine-primary-color-filled);
+  box-shadow: inset 0 -6px 0 rgb(0 0 0 / 0.12);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(420px, 100%);
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--mantine-radius-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-default);
+  color: var(--mantine-color-dimmed);
+
+  &:hover {
+    background: var(--mantine-color-default-hover);
+  }
+}
+
+.avatar {
+  border-radius: 999px;
+  padding: 2px;
+}
+
+.navLink {
+  border-radius: var(--mantine-radius-sm);
+}

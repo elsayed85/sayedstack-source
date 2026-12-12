@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Ask Sayed · Direction A · home</title>
+    <link rel="stylesheet" href="../base.css" />
+    <script src="../preview.js" defer></script>
+  </head>
+  <body class="direction-a">
+    <div class="preview">
+      <strong>DESIGN A · WARM NOTEBOOK</strong
+      ><span class="optional">Sample content · nothing is sent</span
+      ><a href="../direction-b/home.html">Compare B ↗</a>
+    </div>
+    <header>
+      <a class="brand" href="home.html"
+        ><span class="mark">?</span> Ask Sayed<small>by SayedStack</small></a
+      >
+      <nav aria-label="Main navigation">
+        <a href="home.html" class="optional">Questions</a
+        ><a href="conversation.html" class="optional">My threads</a
+        ><button
+          class="quiet"
+          data-theme-toggle
+          aria-label="Toggle light and dark theme"
+        >
+          ◐</button
+        ><button class="quiet" data-demo-action>Sign in ↗</button>
+      </nav>
+    </header>
+    <main class="">
+      <div class="hero">
+        <p class="eyebrow">A space for questions & conversations</p>
+        <h1>A good question.<br />A new perspective.</h1>
+        <p>
+          Ask me about engineering, something I’ve written, or something you’re
+          working through.
+        </p>
+      </div>
+      <div class="home-layout">
+        <div>
+          <form class="card askbox">
+            <div
+              class="modes"
+              role="tablist"
+              aria-label="What would you like to ask?"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected="true"
+                data-mode="public"
+              >
+                Public question</button
+              ><button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                data-mode="private"
+              >
+                Private conversation</button
+              ><button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                data-mode="work"
+              >
+                Work with me
+              </button>
+            </div>
+            <div class="form-extra" data-work-fields hidden>
+              <label
+                >Purpose<select>
+                  <option>Hiring</option>
+                  <option>Freelance project</option>
+                </select></label
+              ><label
+                >Company, optional<input placeholder="Company name"
+              /></label>
+            </div>
+            <label class="field"
+              ><span class="sr-only">Your question</span
+              ><textarea
+                dir="auto"
+                placeholder="What’s on your mind?"
+                maxlength="2000"
+                required
+              ></textarea>
+            </label>
+            <div class="form-bottom">
+              <small data-mode-note
+                >Anonymous by default. Your question can appear with Sayed’s
+                answer.</small
+              ><button class="primary" type="submit">
+                Send to Sayed <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </form>
+          <p class="helper">
+            Keep the secret return link after sending.
+            <a href="conversation.html">See the conversation view</a>
+          </p>
+          <p class="helper" data-demo-note role="status" hidden></p>
+        </div>
+        <aside class="side-note">
+          <h2>Hi, I’m Sayed.</h2>
+          <p>I build AI agents and write about the engineering behind them.</p>
+          <p>
+            Questions can be public. Conversations about work, or anything
+            personal, stay private.
+          </p>
+          <a href="https://sayedstack.com">More about me ↗</a>
+        </aside>
+      </div>
+      <div class="section-head">
+        <h2>Questions, answered.</h2>
+        <label
+          ><span class="sr-only">Sort answers</span
+          ><select>
+            <option>Newest answers</option>
+            <option>Most liked</option>
+          </select></label
+        >
+      </div>
+      <div class="filters" aria-label="Topics">
+        <button aria-pressed="true">All topics</button
+        ><button aria-pressed="false">Engineering</button
+        ><button aria-pressed="false">Career</button
+        ><button aria-pressed="false">Life</button>
+      </div>
+      <div class="grid">
+        <article class="card question-card">
+          <span class="tag">Engineering · example</span>
+          <h3>
+            <a href="question.html"
+              >Where should a tool’s retry boundary live?</a
+            >
+          </h3>
+          <p>
+            A question about keeping failures understandable when an agent calls
+            a tool.
+          </p>
+          <div class="meta">
+            <span class="answer-mark"><i>S</i> Sample answer layout</span
+            ><a href="question.html">Read the answer ↗</a>
+          </div>
+        </article>
+      </div>
+      <p class="work-link">
+        Have a role or project in mind?
+        <a href="home.html#work" data-work-link>Work with me ↗</a>
+      </p>
+    </main>
+    <footer>
+      <a href="https://sayedstack.com">← sayedstack.com</a
+      ><span>Ask openly. Talk privately.</span
+      ><a href="https://sayedstack.com/privacy/">Privacy</a>
+    </footer>
+  </body>
+</html>

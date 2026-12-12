@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Send one message to the SayedStack Telegram alert channel.
+# Usage: sayedstack-notify MESSAGE
+# Reads TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID from the environment. The token
+# travels in curl's stdin config so it never appears in the process list.
+set -euo pipefail
+
+message=${1:-}
+if [[ -z "$message" ]]; then
+  printf 'Usage: sayedstack-notify MESSAGE\n' >&2
+  exit 64
+fi
+
+: "${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN is required}"
+: "${TELEGRAM_CHAT_ID:?TELEGRAM_CHAT_ID is required}"
+api_url=${TELEGRAM_API_URL:-https://api.telegram.org}
+
+response="$(
+  printf 'url = "%s/bot%s/sendMessage"\n' "$api_url" "$TELEGRAM_BOT_TOKEN" |
+    curl --silent --show-error --fail --max-time 20 --config - \
+      --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+      --data-urlencode "text=$message" \
+      --data-urlencode 'disable_web_page_preview=true'
+)"
+
+if [[ "$response" != *'"ok":true'* ]]; then
+  printf 'Telegram rejected the notification.\n' >&2
+  exit 1
+fi

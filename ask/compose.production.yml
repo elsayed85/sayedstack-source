@@ -1,0 +1,83 @@
+# Production stack for api.sayedstack.com/ask, deployed by .github/workflows/deploy.yml into
+# /opt/sayedstack/apps/ask. Secrets live in that directory's .env (`./stackctl secret set ask NAME`);
+# see README "Deploy". Routing follows architecture/docs/routing.md.
+name: sayedstack-ask
+
+x-image: &image ghcr.io/elsayed85/sayedstack-ask:${IMAGE_TAG:?IMAGE_TAG is required}
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  ask:
+    image: *image
+    <<: *hardening
+    restart: unless-stopped
+    # The server drains requests for up to 20 s; 25 s lets it finish before Docker kills the container.
+    stop_grace_period: 25s
+    env_file:
+      - .env
+    environment:
+      ENVIRONMENT: production
+    networks:
+      - edge
+      - data
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
+        reservations:
+          memory: 64M
+    healthcheck:
+      test: ["CMD", "ask", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # At 0.25 CPU the app can take ~30 s to boot. Failures in the start window don't count, and the first
+      # success (probed every 5 s) marks it healthy, well inside the deploy's 120 s wait.
+      start_period: 90s
+      start_interval: 5s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=sayedstack_edge
+      - traefik.http.routers.ask.rule=Host(`api.sayedstack.com`) && PathPrefix(`/ask/`)
+      - traefik.http.routers.ask.entrypoints=websecure
+      - traefik.http.routers.ask.tls.certresolver=cloudflare
+      - traefik.http.routers.ask.service=ask
+      - traefik.http.routers.ask.middlewares=security-headers@file,api-ratelimit@file,api-body-limit@file
+      - traefik.http.routers.ask-ops.rule=Host(`api.sayedstack.com`) && PathRegexp(`^/ops/ask/(health|openapi\.json)$`)
+      - traefik.http.routers.ask-ops.entrypoints=websecure
+      - traefik.http.routers.ask-ops.tls.certresolver=cloudflare
+      - traefik.http.routers.ask-ops.service=ask
+      - traefik.http.routers.ask-ops.middlewares=security-headers@file,api-ratelimit@file,ask-ops-path
+      - traefik.http.middlewares.ask-ops-path.replacepathregex.regex=^/ops/ask/(.*)
+      - traefik.http.middlewares.ask-ops-path.replacepathregex.replacement=/$${1}
+      - traefik.http.services.ask.loadbalancer.server.port=8000
+      - sayedstack.monitoring.url=https://api.sayedstack.com/ops/ask/health
+
+  # Run by deploy/remote-deploy.sh from the new image before the new revision starts.
+  migrate:
+    image: *image
+    <<: *hardening
+    profiles: [migrate]
+    command: ["migrate"]
+    env_file:
+      - .env
+    environment:
+      ENVIRONMENT: production
+    networks:
+      - data
+
+networks:
+  edge:
+    name: sayedstack_edge
+    external: true
+  data:
+    name: sayedstack_data
+    external: true

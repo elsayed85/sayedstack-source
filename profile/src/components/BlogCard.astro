@@ -1,0 +1,54 @@
+---
+import type { PostSummary } from '../lib/content/mapping';
+import { formatDate, formatNumber } from '../lib/blog';
+import { copy, type Language } from '../i18n';
+import { browseCopy } from '../i18n/browse';
+
+type Props = {
+  post: PostSummary;
+  lang: Language;
+  /** Cards inserted after load (server islands) skip the scroll reveal, which runs once at load. */
+  reveal?: boolean;
+  /** The first cards of a listing load eagerly; the rest wait until they are near the viewport. */
+  eager?: boolean;
+};
+const { post, lang, reveal = true, eager = false } = Astro.props;
+const b = browseCopy[lang];
+const kind = b.kinds[post.kind].one;
+---
+
+<article class="blog-card" data-reveal={reveal ? '' : undefined} data-kind={post.kind}>
+  <a href={post.path} aria-label={post.title} hreflang={post.lang}>
+    {post.cover && (
+      <div class="blog-card-cover">
+        <img
+          src={post.cover.url}
+          alt=""
+          width="1200"
+          height="675"
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+        />
+      </div>
+    )}
+    <div class="blog-card-top">
+      <span class="eyebrow">
+        {kind} · {formatDate(post.publishedAt, lang)} · {formatNumber(post.readingMinutes, lang)}{' '}
+        {copy[lang].common.minRead}
+      </span>
+      <img src="/icons/arrow-up-right.svg" alt="" width="22" height="22" />
+    </div>
+    {post.fallback && <span class="post-language-badge">{b.inEnglish}</span>}
+    <h3 class:list={[{ 'blog-card-title--with-cover': Boolean(post.cover) }]} lang={post.lang}>
+      {post.title}
+    </h3>
+    <p lang={post.lang}>{post.description}</p>
+    {post.topics.length > 0 && (
+      <ul class="tag-list" aria-label={b.topicsLabel}>
+        {post.topics.map((topic) => (
+          <li>{topic.name}</li>
+        ))}
+      </ul>
+    )}
+  </a>
+</article>

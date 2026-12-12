@@ -1,0 +1,64 @@
+/* Footer */
+.site-footer {
+  background: var(--paper-deep);
+  border-top: 2px solid var(--ink);
+}
+.footer-main {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 60px;
+  padding-block: 55px;
+}
+.footer-name {
+  font-size: 31px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+.footer-name span {
+  color: var(--accent-text);
+}
+.footer-main p {
+  margin: 16px 0 5px;
+  font-size: 17px;
+}
+.footer-location {
+  color: var(--muted);
+  font-size: 14px;
+}
+.footer-main nav {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+}
+.footer-main nav .eyebrow,
+.footer-social .eyebrow {
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+.footer-main nav a {
+  font-size: 14px;
+  font-weight: 700;
+}
+.footer-main nav a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--accent-text);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.footer-social .social-links {
+  margin-top: 16px;
+}
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding-block: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

@@ -1,0 +1,285 @@
+---
+- name: Ensure local monitoring secrets exist
+  ansible.builtin.stat:
+    path: "{{ playbook_dir }}/../../secrets/monitoring.env"
+  delegate_to: localhost
+  become: false
+  register: local_monitoring_env
+
+- name: Stop when monitoring secrets are missing
+  ansible.builtin.assert:
+    that: local_monitoring_env.stat.exists
+    fail_msg: Run make telegram-secrets and make grafana-secrets first.
+
+- name: Read local monitoring secrets
+  ansible.builtin.set_fact:
+    monitoring_env_content: "{{ lookup('ansible.builtin.file', playbook_dir + '/../../secrets/monitoring.env') }}"
+  no_log: true
+
+- name: Extract the Grafana Cloud collector token
+  ansible.builtin.set_fact:
+    grafana_cloud_rw_api_key: >-
+      {{ monitoring_env_content.split('GRAFANA_CLOUD_RW_API_KEY=', 1)[1].splitlines()[0] }}
+    telegram_bot_token: >-
+      {{ monitoring_env_content.split('TELEGRAM_BOT_TOKEN=', 1)[1].splitlines()[0] }}
+    telegram_chat_id: >-
+      {{ monitoring_env_content.split('TELEGRAM_CHAT_ID=', 1)[1].splitlines()[0] }}
+  no_log: true
+
+- name: Validate monitoring credentials
+  ansible.builtin.assert:
+    that:
+      - grafana_cloud_rw_api_key | length > 20
+      - telegram_bot_token | length > 20
+      - telegram_chat_id | length > 3
+    fail_msg: A required value is missing from secrets/monitoring.env.
+  no_log: true
+
+- name: Install Grafana repository prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - gpg
+    state: present
+    update_cache: true
+
+- name: Create the apt keyring directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the Grafana repository signing key
+  ansible.builtin.get_url:
+    url: https://apt.grafana.com/gpg.key
+    dest: /etc/apt/keyrings/grafana.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure the Grafana apt repository
+  ansible.builtin.apt_repository:
+    repo: deb [signed-by=/etc/apt/keyrings/grafana.asc] https://apt.grafana.com stable main
+    filename: grafana
+    state: present
+
+- name: Install Grafana Alloy
+  ansible.builtin.apt:
+    name: alloy
+    state: present
+    update_cache: true
+
+- name: Permit Alloy to read host journals, logs, and Docker telemetry
+  ansible.builtin.user:
+    name: alloy
+    groups:
+      - adm
+      - docker
+      - systemd-journal
+    append: true
+  notify: Restart Alloy
+
+- name: Create the monitoring service account
+  ansible.builtin.user:
+    name: sayedstack-monitor
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+    groups: ""
+    append: false
+
+- name: Create the local metrics directory
+  ansible.builtin.file:
+    path: /var/lib/sayedstack-monitoring
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: alloy
+    mode: "2750"
+
+- name: Install the Docker Compose state collector
+  ansible.builtin.template:
+    src: docker-compose-state.sh.j2
+    dest: /usr/local/bin/sayedstack-docker-state
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart Docker state timer
+
+- name: Install the Docker Compose state collector service
+  ansible.builtin.template:
+    src: docker-compose-state.service.j2
+    dest: /etc/systemd/system/sayedstack-docker-state.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Docker state timer
+
+- name: Install the Docker Compose state collector timer
+  ansible.builtin.template:
+    src: docker-compose-state.timer.j2
+    dest: /etc/systemd/system/sayedstack-docker-state.timer
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Docker state timer
+
+- name: Enable and start the Docker Compose state collector timer
+  ansible.builtin.systemd_service:
+    name: sayedstack-docker-state.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Install the conservative Docker cleanup service
+  ansible.builtin.template:
+    src: docker-cleanup.service.j2
+    dest: /etc/systemd/system/sayedstack-docker-cleanup.service
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install the weekly Docker cleanup timer
+  ansible.builtin.template:
+    src: docker-cleanup.timer.j2
+    dest: /etc/systemd/system/sayedstack-docker-cleanup.timer
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable and start the weekly Docker cleanup timer
+  ansible.builtin.systemd_service:
+    name: sayedstack-docker-cleanup.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Collect initial Docker Compose state metrics
+  ansible.builtin.systemd_service:
+    name: sayedstack-docker-state.service
+    state: started
+
+- name: Create the Alloy systemd override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/alloy.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Render the Alloy collector secret
+  ansible.builtin.template:
+    src: alloy.env.j2
+    dest: /etc/systemd/system/alloy.service.d/alloy.env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart Alloy
+
+- name: Render the Alloy systemd override
+  ansible.builtin.template:
+    src: override.conf.j2
+    dest: /etc/systemd/system/alloy.service.d/override.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Alloy
+
+- name: Render the Alloy configuration
+  ansible.builtin.template:
+    src: config.alloy.j2
+    dest: /etc/alloy/config.alloy
+    owner: root
+    group: alloy
+    mode: "0640"
+  notify: Restart Alloy
+
+- name: Validate the Alloy configuration
+  ansible.builtin.shell: |
+    set -a
+    . /etc/systemd/system/alloy.service.d/alloy.env
+    set +a
+    alloy validate /etc/alloy/config.alloy
+  args:
+    executable: /bin/bash
+  changed_when: false
+  no_log: true
+
+- name: Enable and start Alloy
+  ansible.builtin.systemd_service:
+    name: alloy.service
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Create the provider status monitor configuration directory
+  ansible.builtin.file:
+    path: /etc/sayedstack-monitoring
+    state: directory
+    owner: root
+    group: sayedstack-monitor
+    mode: "0750"
+
+- name: Render the provider status monitor secret
+  ansible.builtin.template:
+    src: telegram.env.j2
+    dest: /etc/sayedstack-monitoring/telegram.env
+    owner: root
+    group: sayedstack-monitor
+    mode: "0640"
+  no_log: true
+  notify: Restart provider status timer
+
+- name: Install the shared Telegram notifier
+  ansible.builtin.copy:
+    src: sayedstack-notify
+    dest: /usr/local/bin/sayedstack-notify
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the unit failure alert used by OnFailure=sayedstack-alert@%n.service
+  ansible.builtin.template:
+    src: sayedstack-alert@.service.j2
+    dest: /etc/systemd/system/sayedstack-alert@.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Install the provider status monitor
+  ansible.builtin.template:
+    src: contabo-status-monitor.py.j2
+    dest: /usr/local/bin/contabo-status-monitor
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart provider status timer
+
+- name: Install the provider status monitor service
+  ansible.builtin.template:
+    src: contabo-status-monitor.service.j2
+    dest: /etc/systemd/system/contabo-status-monitor.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart provider status timer
+
+- name: Install the provider status monitor timer
+  ansible.builtin.template:
+    src: contabo-status-monitor.timer.j2
+    dest: /etc/systemd/system/contabo-status-monitor.timer
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart provider status timer
+
+- name: Enable and start the provider status timer
+  ansible.builtin.systemd_service:
+    name: contabo-status-monitor.timer
+    enabled: true
+    state: started
+    daemon_reload: true

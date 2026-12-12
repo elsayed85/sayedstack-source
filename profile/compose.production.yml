@@ -1,0 +1,71 @@
+name: sayedstack-profile
+
+services:
+  web:
+    image: ghcr.io/elsayed85/profile:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    # The server drains open requests for up to 10 s on SIGTERM.
+    stop_grace_period: 15s
+    networks:
+      - edge
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=sayedstack_edge
+      - traefik.http.routers.profile.rule=Host(`sayedstack.com`) || Host(`www.sayedstack.com`)
+      - traefik.http.routers.profile.entrypoints=websecure
+      - traefik.http.routers.profile.tls=true
+      - traefik.http.routers.profile.tls.certresolver=cloudflare
+      - traefik.http.routers.profile.service=profile
+      - traefik.http.routers.profile.middlewares=profile-www-redirect,security-headers@file,profile-compress
+      - traefik.http.middlewares.profile-www-redirect.redirectregex.regex=^https?://www\.sayedstack\.com/(.*)
+      - traefik.http.middlewares.profile-www-redirect.redirectregex.replacement=https://sayedstack.com/$${1}
+      - traefik.http.middlewares.profile-www-redirect.redirectregex.permanent=true
+      - traefik.http.middlewares.profile-compress.compress=true
+      # Draft previews (ADR 0018): the dashboard frames /preview/, so this router uses the shared security
+      # headers minus frameDeny (keep in step with infra middlewares.yml). The site sends frame-ancestors for
+      # the dashboard only on these paths.
+      - traefik.http.routers.profile-preview.rule=Host(`sayedstack.com`) && PathPrefix(`/preview/`)
+      - traefik.http.routers.profile-preview.priority=100
+      - traefik.http.routers.profile-preview.entrypoints=websecure
+      - traefik.http.routers.profile-preview.tls=true
+      - traefik.http.routers.profile-preview.tls.certresolver=cloudflare
+      - traefik.http.routers.profile-preview.service=profile
+      - traefik.http.routers.profile-preview.middlewares=profile-preview-headers,profile-compress
+      - traefik.http.middlewares.profile-preview-headers.headers.stsSeconds=31536000
+      - traefik.http.middlewares.profile-preview-headers.headers.stsIncludeSubdomains=true
+      - traefik.http.middlewares.profile-preview-headers.headers.forceSTSHeader=true
+      - traefik.http.middlewares.profile-preview-headers.headers.contentTypeNosniff=true
+      - traefik.http.middlewares.profile-preview-headers.headers.referrerPolicy=strict-origin-when-cross-origin
+      - traefik.http.middlewares.profile-preview-headers.headers.customResponseHeaders.Server=
+      - traefik.http.middlewares.profile-preview-headers.headers.customResponseHeaders.X-Powered-By=
+      - traefik.http.services.profile.loadbalancer.server.port=4321
+      - sayedstack.monitoring.url=https://sayedstack.com/
+    environment:
+      # Content over the internal network (ADR 0014): no TLS hop and no shared public rate limit.
+      CONTENT_API_URL: http://content:8000/content/v1
+      ASK_API_URL: http://ask:8000/ask/v1
+      # Keep the heap inside the container's memory limit.
+      NODE_OPTIONS: --max-old-space-size=192
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:4321/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 32M
+
+networks:
+  edge:
+    name: sayedstack_edge
+    external: true

@@ -1,0 +1,104 @@
+[project]
+name = "ask"
+version = "0.1.0"
+description = "SayedStack Ask service: questions, private conversations and work, optionally about a post"
+requires-python = ">=3.14"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi>=0.165.2",
+    "httpx>=0.29.0",
+    "pydantic>=2.14.4",
+    "pyjwt[crypto]>=2.15.1",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[project.scripts]
+ask = "ask.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.12.7,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "asgi-lifespan>=2.1.0",
+    "import-linter>=2.17",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+    "testcontainers[postgres]>=4.15.0",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PTH", "N", "C4", "RET", "PL", "TID"]
+# PLR0912: validators and checklists are flat lists of rules; splitting them would hide the list.
+ignore = ["PLR0913", "PLR0917", "PLR2004", "PLR0911", "PLR0912", "S101"]
+allowed-confusables = ["×", "–"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108", "PLR0915", "S311"]
+"src/ask/migrations/**" = ["E501", "INP001"]
+# Lazy imports keep `ask healthcheck` fast (it runs every 30 s in the container).
+"src/ask/__main__.py" = ["PLC0415"]
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+mypy_path = "src"
+packages = ["ask", "tests"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["testcontainers.*", "asyncpg.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+markers = ["integration: needs Docker (PostgreSQL via Testcontainers)"]
+filterwarnings = ["error", "ignore::DeprecationWarning:testcontainers.*", "ignore::DeprecationWarning:docker.*"]
+addopts = "--strict-markers"
+
+[tool.importlinter]
+root_package = "ask"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Feature modules never import each other (bootstrap/bridges.py connects them)"
+type = "independence"
+modules = ["ask.threads", "ask.topics", "ask.privacy", "ask.notify"]
+
+[[tool.importlinter.contracts]]
+name = "Platform knows no feature module"
+type = "forbidden"
+source_modules = ["ask.platform"]
+forbidden_modules = ["ask.threads", "ask.topics", "ask.privacy", "ask.notify", "ask.bootstrap"]
+
+[[tool.importlinter.contracts]]
+name = "Layers inside each module: adapters > application > domain"
+type = "layers"
+containers = ["ask.threads", "ask.topics", "ask.privacy", "ask.notify"]
+layers = ["adapters", "application", "domain"]
+exhaustive = false
+
+[[tool.importlinter.contracts]]
+name = "Domains are plain Python"
+type = "forbidden"
+source_modules = ["ask.threads.domain", "ask.topics.domain"]
+forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "pydantic", "httpx", "ask.platform"]
+
+[[tool.importlinter.contracts]]
+name = "Application layers know no web or database library"
+type = "forbidden"
+source_modules = ["ask.threads.application", "ask.topics.application", "ask.privacy.application", "ask.notify.application"]
+forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "httpx"]

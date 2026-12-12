@@ -1,0 +1,156 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AskForm from '../components/AskForm.astro';
+import QuestionCard from '../components/QuestionCard.astro';
+import ErrorState from '../components/ErrorState.astro';
+import Icon from '../components/Icon.astro';
+import type { loadHome } from '../lib/ask/server';
+type Props = {
+  data?: Awaited<ReturnType<typeof loadHome>>;
+  mode?: 'public' | 'private' | 'work';
+  status?: number;
+  followsId?: string;
+};
+const { data, mode = 'public', status = 200, followsId } = Astro.props;
+const topic = data?.topics.find((t) => t.slug === data.topic);
+const query = (values: Record<string, string | undefined>) => {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(values)) if (v) q.set(k, v);
+  return `?${q}`;
+};
+---
+
+<BaseLayout
+  title={topic ? `${topic.name} questions` : mode === 'work' ? 'Work with Sayed' : 'Ask Sayed'}
+  noindex={status !== 200 || !!followsId || Astro.url.searchParams.has('cursor')}
+>
+  <main id="main">
+    {data ? (
+      <>
+        <section class="ask-hero">
+          <p class="eyebrow">
+            <span class="small-spark" aria-hidden="true">
+              <Icon name="spark" />
+            </span>
+            A QUESTION, A CONVERSATION, A HELLO
+          </p>
+          <h1>
+            What’s on
+            <br />
+            <span class="marker">
+              your mind<span class="period">?</span>
+            </span>
+          </h1>
+          <p>
+            Engineering, career, or something from the blog.
+            <br />
+            Ask publicly. Talk privately. It’s still me on the other side.
+          </p>
+        </section>
+        <div class="composer-wrap">
+          <span class="margin-note" aria-hidden="true">
+            Hi, I’m Sayed.
+            <svg viewBox="0 0 100 70">
+              <path d="M8 8c50-10 75 6 64 45m-15-12 15 15 17-12" />
+            </svg>
+          </span>
+          <AskForm topics={data.topics} mode={mode} followsId={followsId} />
+          <p class="below-form">
+            <Icon name="lock" />
+            Private means just you and Sayed.{' '}
+            <a href="https://sayedstack.com/privacy/">
+              How your data is handled <Icon />
+            </a>
+          </p>
+        </div>
+        <section class="answers-section" id="answers" aria-labelledby="answers-heading">
+          <div class="section-top">
+            <div>
+              <p class="eyebrow">OUT IN THE OPEN</p>
+              <h2 id="answers-heading">
+                {topic ? `${topic.name} questions` : 'Good questions. Useful answers'}
+                <span class="period">.</span>
+              </h2>
+              {topic?.description && <p>{topic.description}</p>}
+            </div>
+            <form class="sort" method="get">
+              <label class="sr-only" for="sort">
+                Sort answers
+              </label>
+              <select id="sort" name="sort" data-sort>
+                <option value="newest" selected={data.sort === 'newest'}>
+                  Newest answers
+                </option>
+                <option value="likes" selected={data.sort === 'likes'}>
+                  Most liked
+                </option>
+              </select>
+              <Icon name="chevron" />
+              <noscript>
+                <button>Sort</button>
+              </noscript>
+            </form>
+          </div>
+          <div class="answer-controls">
+            <div class="topic-filters" aria-label="Filter by topic">
+              <a
+                class:list={{ selected: !data.topic }}
+                href={`/${query({ sort: data.sort })}#answers`}
+              >
+                All topics
+              </a>
+              {data.topics.map((t) => (
+                <a
+                  class:list={{ selected: t.slug === data.topic }}
+                  href={`/topics/${encodeURIComponent(t.slug)}${query({ sort: data.sort })}#answers`}
+                >
+                  {t.name}
+                </a>
+              ))}
+            </div>
+          </div>
+          {data.questions.items.length ? (
+            <div class="answer-list">
+              {data.questions.items.map((question) => (
+                <QuestionCard question={question} />
+              ))}
+            </div>
+          ) : (
+            <div class="empty-state">
+              <span class="empty-symbol" aria-hidden="true">
+                ?
+              </span>
+              <h3>Room for the first question.</h3>
+              <p>Answered public questions will appear here. Have something in mind?</p>
+              <a class="button button-plain" href="#question">
+                Ask Sayed <Icon />
+              </a>
+            </div>
+          )}
+          {data.questions.next_cursor && (
+            <a
+              class="button button-plain load-more"
+              href={query({ sort: data.sort, cursor: data.questions.next_cursor }) + '#answers'}
+            >
+              More answers <Icon />
+            </a>
+          )}
+        </section>
+        <aside class="work-strip">
+          <span class="work-symbol">
+            <Icon name="work" />
+          </span>
+          <div>
+            <h2>Something to work on together?</h2>
+            <p>For a role, a project, or a conversation about work.</p>
+          </div>
+          <a class="text-link" href="/work#question">
+            Work with me <Icon />
+          </a>
+        </aside>
+      </>
+    ) : (
+      <ErrorState status={status} />
+    )}
+  </main>
+</BaseLayout>

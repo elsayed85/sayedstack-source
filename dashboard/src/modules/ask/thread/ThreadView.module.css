@@ -1,0 +1,56 @@
+.thread {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 4vw, 44px) 64px;
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mantine-color-body);
+  padding-block: 12px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.message {
+  max-width: 90%;
+  align-self: flex-start;
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-7));
+}
+.message[data-owner='true'] {
+  align-self: flex-end;
+  background: light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-6));
+}
+.markdown {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.markdown :first-child {
+  margin-top: 0;
+}
+.markdown :last-child {
+  margin-bottom: 0;
+}
+.markdown pre {
+  white-space: pre-wrap;
+  padding: 12px;
+  background: var(--mantine-color-default-hover);
+  border-radius: 6px;
+}
+.markdown img {
+  max-width: 100%;
+}
+.markdown a {
+  color: var(--mantine-color-anchor);
+}
+.markdown table {
+  display: block;
+  max-width: 100%;
+  overflow: auto;
+  border-collapse: collapse;
+}
+.markdown td,
+.markdown th {
+  padding: 6px;
+  border: 1px solid var(--mantine-color-default-border);
+}

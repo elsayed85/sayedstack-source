@@ -1,0 +1,128 @@
+---
+import { searchCopy } from '../i18n/search';
+import { browseCopy } from '../i18n/browse';
+import { contentLanguage, localPath, type Language } from '../i18n/routing';
+import { Icon } from 'astro-icon/components';
+
+type Props = { lang: Language };
+const { lang } = Astro.props;
+const c = searchCopy[lang];
+const postKindLabels = Object.fromEntries(
+  Object.entries(browseCopy[lang].kinds).map(([kind, text]) => [kind, text.one]),
+);
+---
+
+<dialog
+  class="global-search"
+  data-search-dialog
+  aria-labelledby="global-search-title"
+  data-searching={c.searching}
+  data-results={c.results}
+  data-no-results={c.noResults}
+  data-error={c.error}
+  data-language={lang}
+  data-category-labels={JSON.stringify(c.categories)}
+  data-kind-labels={JSON.stringify(c.kinds)}
+  data-post-kind-labels={JSON.stringify(postKindLabels)}
+  data-posts-url={`/search/posts.json?lang=${contentLanguage(lang)}`}
+>
+  <div class="global-search-inner">
+    <div class="global-search-top">
+      <span class="eyebrow">{c.button}</span>
+      <button type="button" class="search-close" data-search-close aria-label={c.close}>
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+    <h2 id="global-search-title">{c.title}</h2>
+    <p>{c.description}</p>
+    <label class="sr-only" for="site-search-input">
+      {c.button}
+    </label>
+    <div class="search-input-wrap">
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m16 16 5 5"></path>
+      </svg>
+      <input
+        id="site-search-input"
+        data-search-input
+        type="search"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder={c.placeholder}
+      />
+    </div>
+    <div class="search-content" aria-live="polite">
+      <div class="search-filters" role="group" aria-label={c.results}>
+        <button type="button" data-search-filter="all" aria-pressed="true">
+          <Icon name="ph:squares-four-bold" size={17} aria-hidden="true" />
+          {c.categories.all}
+        </button>
+        <button type="button" data-search-filter="writing" aria-pressed="false" hidden>
+          <Icon name="ph:article-bold" size={17} aria-hidden="true" />
+          {c.categories.writing}
+        </button>
+        <button type="button" data-search-filter="experience" aria-pressed="false" hidden>
+          <Icon name="ph:identification-card-bold" size={17} aria-hidden="true" />
+          {c.categories.experience}
+        </button>
+        <button type="button" data-search-filter="profile" aria-pressed="false" hidden>
+          <Icon name="ph:user-circle-bold" size={17} aria-hidden="true" />
+          {c.categories.profile}
+        </button>
+      </div>
+      <div data-search-suggestions>
+        <span class="eyebrow">{c.suggestions}</span>
+        <div class="search-suggestions">
+          <a href={localPath(lang, '/experience')}>
+            {c.experience} <span aria-hidden="true">↗</span>
+          </a>
+          <a href={localPath(lang, '/blog')}>
+            {c.kinds.blog} <span aria-hidden="true">↗</span>
+          </a>
+          <a href={localPath(lang, '/contact')}>
+            {c.contact} <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+      <div data-search-results-wrap hidden>
+        <div class="search-results-heading">
+          <span class="eyebrow" data-search-status></span>
+        </div>
+        <div data-search-results></div>
+        <button type="button" class="button button-plain search-more" data-search-more hidden>
+          {c.more}
+        </button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<div hidden aria-hidden="true">
+  <template data-search-icon="home">
+    <Icon name="ph:house-bold" size={18} aria-hidden="true" />
+  </template>
+  <template data-search-icon="contact">
+    <Icon name="ph:envelope-bold" size={18} aria-hidden="true" />
+  </template>
+  <template data-search-icon="recruiter">
+    <Icon name="ph:identification-card-bold" size={18} aria-hidden="true" />
+  </template>
+  <template data-search-icon="blog">
+    <Icon name="ph:article-bold" size={18} aria-hidden="true" />
+  </template>
+  <template data-search-icon="post">
+    <Icon name="ph:article-bold" size={18} aria-hidden="true" />
+  </template>
+  <template data-search-icon="experience">
+    <Icon name="ph:identification-card-bold" size={18} aria-hidden="true" />
+  </template>
+</div>
+
+<script src="../scripts/search.ts"></script>

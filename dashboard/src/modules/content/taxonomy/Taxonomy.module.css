@@ -1,0 +1,55 @@
+.seriesCard {
+  display: block;
+  border-radius: var(--mantine-radius-sm);
+
+  &:hover > div {
+    border-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.part {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  list-style: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 1px;
+  }
+
+  &[data-dragging] {
+    box-shadow: var(--mantine-shadow-md);
+    z-index: 2;
+    position: relative;
+  }
+}
+
+.position {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: var(--mantine-font-size-sm);
+  background: var(--mantine-color-default-hover);
+  flex-shrink: 0;
+}
+
+.handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+}

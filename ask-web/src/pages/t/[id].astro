@@ -1,0 +1,7 @@
+---
+import ThreadPage from '../../components/ThreadPage.astro';
+import { uuid } from '../../lib/config';
+if (!uuid(Astro.params.id ?? '')) return Astro.redirect('/404');
+---
+
+<ThreadPage id={Astro.params.id} />

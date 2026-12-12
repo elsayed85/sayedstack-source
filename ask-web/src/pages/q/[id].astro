@@ -1,0 +1,202 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Avatar from '../../components/Avatar.astro';
+import Icon from '../../components/Icon.astro';
+import ErrorState from '../../components/ErrorState.astro';
+import QuestionCard from '../../components/QuestionCard.astro';
+import { serverApi } from '../../lib/ask/server';
+import { ApiProblem, unwrap, type Schemas } from '../../lib/ask/client';
+import { uuid, pageUrl } from '../../lib/config';
+import { renderMarkdown } from '../../lib/markdown';
+let q: Schemas['PublicQuestionDetailOut'] | undefined;
+let status = 200;
+if (!uuid(Astro.params.id ?? '')) status = 404;
+else
+  try {
+    q = await unwrap(
+      serverApi().GET('/ask/v1/questions/{thread_id}', {
+        params: { path: { thread_id: Astro.params.id! } },
+      }),
+    );
+  } catch (e) {
+    status = e instanceof ApiProblem && e.status === 404 ? 404 : 503;
+  }
+Astro.response.status = status;
+if (status === 503) Astro.response.headers.set('Retry-After', '30');
+const title = q?.title || q?.question.slice(0, 120) || 'Question unavailable';
+const canonical = q ? pageUrl(`/q/${q.id}`) : undefined;
+const structured = q?.answer
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'QAPage',
+      mainEntity: {
+        '@type': 'Question',
+        name: title,
+        text: q.question,
+        answerCount: 1,
+        dateCreated: q.created_at,
+        url: canonical,
+        author: { '@type': 'Person', name: q.asker?.name ?? 'Anonymous' },
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: q.answer.body,
+          dateCreated: q.answer.answered_at,
+          url: canonical,
+          author: { '@type': 'Person', name: 'Elsayed Abdulrahman', url: 'https://sayedstack.com' },
+        },
+      },
+    }
+  : undefined;
+---
+
+<BaseLayout
+  title={title}
+  description={q?.question.slice(0, 250)}
+  canonical={canonical}
+  noindex={status !== 200}
+  structuredData={structured}
+>
+  <main id="main" class="question-page">
+    {q ? (
+      <>
+        <a class="back-link" href="/">
+          <Icon name="back" />
+          All questions
+        </a>
+        <div class="question-layout">
+          <article class="question-content">
+            <header class="question-header">
+              <div class="card-heading">
+                {q.topic && (
+                  <a class="topic-tag" href={`/topics/${q.topic.slug}`}>
+                    {q.topic.name}
+                  </a>
+                )}
+              </div>
+              <h1 dir="auto">{title}</h1>
+              <p class="asked-by">
+                {q.asker?.picture ? (
+                  <img
+                    class="asker-picture"
+                    src={q.asker.picture}
+                    alt=""
+                    width="24"
+                    height="24"
+                    referrerpolicy="no-referrer"
+                  />
+                ) : (
+                  <span class="anonymous-icon">?</span>
+                )}
+                {q.asker?.name ?? q.asker?.login ?? 'Asked anonymously'}
+                <span class="meta-divider">/</span>Public question
+              </p>
+              <p class="question-full" dir="auto">
+                {q.question}
+              </p>
+              {q.post && (
+                <a class="context-chip" href={`https://sayedstack.com/blog/p/${q.post.id}`}>
+                  <Icon name="chat" />
+                  <span>
+                    About a post<strong dir="auto">{q.post.title}</strong>
+                  </span>
+                  <Icon />
+                </a>
+              )}
+              {q.follows_id && (
+                <a class="context-chip" href={`/q/${q.follows_id}`}>
+                  Follow-up to an earlier question <Icon />
+                </a>
+              )}
+            </header>
+            <section class="full-answer">
+              <div class="full-answer-head">
+                <Avatar />
+                <div>
+                  <strong>
+                    Sayed<span class="period">.</span>
+                  </strong>
+                  {q.answer && (
+                    <small>
+                      <time datetime={q.answer.answered_at}>
+                        {new Date(q.answer.answered_at).toLocaleDateString('en', {
+                          dateStyle: 'medium',
+                          timeZone: 'UTC',
+                        })}
+                      </time>
+                    </small>
+                  )}
+                </div>
+                <span class="answered-label">
+                  <Icon name="check" />
+                  {q.answer ? 'Answered' : 'Accepted'}
+                </span>
+              </div>
+              {q.answer ? (
+                <div class="prose" dir="auto" set:html={renderMarkdown(q.answer.body)} />
+              ) : (
+                <p>This question has been accepted. Come back for Sayed’s answer.</p>
+              )}
+              <div class="answer-actions">
+                {q.answer && (
+                  <button
+                    class="button button-plain button-small"
+                    data-like={q.id}
+                    data-count={q.like_count}
+                    aria-pressed="false"
+                  >
+                    <Icon name="heart" />
+                    <span>Like answer · {q.like_count}</span>
+                  </button>
+                )}
+                <button class="button button-plain button-small" data-share>
+                  <Icon name="copy" />
+                  Copy link
+                </button>
+              </div>
+            </section>
+            <section class="follow-up">
+              <span class="follow-symbol" aria-hidden="true">
+                ↳
+              </span>
+              <div>
+                <h2>Keep the question going.</h2>
+                <p>Something still unclear? Ask a follow-up.</p>
+              </div>
+              {q.answer && (
+                <a class="button button-yellow" href={`/?followup=${q.id}#question`}>
+                  Ask a follow-up <Icon />
+                </a>
+              )}
+            </section>
+            {q.follow_ups.length > 0 && (
+              <section>
+                <h2>Follow-up questions</h2>
+                <div class="answer-list">
+                  {q.follow_ups.map((question) => (
+                    <QuestionCard question={question} />
+                  ))}
+                </div>
+              </section>
+            )}
+          </article>
+          <aside class="question-aside">
+            <span class="eyebrow">A NOTE ABOUT ASK</span>
+            <p>
+              One question.
+              <br />
+              One thoughtful answer.
+            </p>
+            <p class="aside-detail">
+              A follow-up gets its own thread, so every answer stays easy to read and share.
+            </p>
+            <a class="text-link" href="/">
+              Ask your own <Icon />
+            </a>
+          </aside>
+        </div>
+      </>
+    ) : (
+      <ErrorState status={status} />
+    )}
+  </main>
+</BaseLayout>

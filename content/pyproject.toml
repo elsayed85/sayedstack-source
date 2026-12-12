@@ -1,0 +1,109 @@
+[project]
+name = "content"
+version = "0.1.0"
+description = "SayedStack Content service: posts, topics, series and media"
+requires-python = ">=3.14"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "boto3>=1.44.19",
+    "defusedxml>=0.7.1",
+    "fastapi>=0.165.2",
+    "httpx>=0.29.0",
+    "pillow>=13.0.0",
+    "pydantic>=2.14.4",
+    "pyjwt[crypto]>=2.15.1",
+    "python-multipart>=0.0.34",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[project.scripts]
+content = "content.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.12.7,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "asgi-lifespan>=2.1.0",
+    "boto3-stubs[s3]>=1.44.19",
+    "import-linter>=2.17",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+    "testcontainers[postgres]>=4.15.0",
+    "types-defusedxml>=0.7.0.20260504",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PTH", "N", "C4", "RET", "PL", "TID"]
+# PLR0912: validators and checklists are flat lists of rules; splitting them would hide the list.
+ignore = ["PLR0913", "PLR0917", "PLR2004", "PLR0911", "PLR0912", "S101"]
+allowed-confusables = ["×", "–"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108", "PLR0915", "S311"]
+"src/content/migrations/**" = ["E501", "INP001"]
+# Lazy imports keep `content healthcheck` fast (it runs every 30 s in the container).
+"src/content/__main__.py" = ["PLC0415"]
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+mypy_path = "src"
+packages = ["content", "tests"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["testcontainers.*", "asyncpg.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+markers = ["integration: needs Docker (PostgreSQL via Testcontainers)"]
+filterwarnings = ["error", "ignore::DeprecationWarning:testcontainers.*", "ignore::DeprecationWarning:docker.*"]
+addopts = "--strict-markers"
+
+[tool.importlinter]
+root_package = "content"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Feature modules never import each other (bootstrap/bridges.py connects them)"
+type = "independence"
+modules = ["content.posts", "content.media"]
+
+[[tool.importlinter.contracts]]
+name = "Platform knows no feature module"
+type = "forbidden"
+source_modules = ["content.platform"]
+forbidden_modules = ["content.posts", "content.media", "content.bootstrap"]
+
+[[tool.importlinter.contracts]]
+name = "Layers inside each module: adapters > application > domain"
+type = "layers"
+containers = ["content.posts", "content.media"]
+layers = ["adapters", "application", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "Domains are plain Python"
+type = "forbidden"
+source_modules = ["content.posts.domain", "content.media.domain"]
+forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "pydantic", "httpx", "boto3", "PIL", "defusedxml", "content.platform"]
+
+[[tool.importlinter.contracts]]
+name = "Application layers know no web or database library"
+type = "forbidden"
+source_modules = ["content.posts.application", "content.media.application"]
+forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "httpx", "boto3", "PIL", "defusedxml"]

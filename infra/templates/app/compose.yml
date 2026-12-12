@@ -1,0 +1,34 @@
+name: example-app
+
+services:
+  api:
+    image: ghcr.io/YOUR_GITHUB_USERNAME/YOUR_APP:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - .env
+    networks:
+      - edge
+      - data
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.example.rule=Host(`example.sayedstack.com`)
+      - traefik.http.routers.example.entrypoints=websecure
+      - traefik.http.routers.example.tls.certresolver=cloudflare
+      - traefik.http.services.example.loadbalancer.server.port=8000
+      - sayedstack.monitoring.url=https://example.sayedstack.com/health
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  edge:
+    name: sayedstack_edge
+    external: true
+  data:
+    name: sayedstack_data
+    external: true
+

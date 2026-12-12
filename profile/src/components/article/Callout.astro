@@ -1,0 +1,23 @@
+---
+import { Icon } from 'astro-icon/components';
+
+type Tone = 'note' | 'tip' | 'warning';
+type Props = { title: string; tone?: Tone };
+
+const { title, tone = 'note' } = Astro.props;
+const icons: Record<Tone, 'ph:info-bold' | 'ph:lightbulb-bold' | 'ph:warning-bold'> = {
+  note: 'ph:info-bold',
+  tip: 'ph:lightbulb-bold',
+  warning: 'ph:warning-bold',
+};
+---
+
+<aside class:list={['article-callout', `article-callout--${tone}`]} aria-label={title}>
+  <div class="article-callout-title">
+    <Icon name={icons[tone]} size={22} aria-hidden="true" />
+    <strong>{title}</strong>
+  </div>
+  <div class="article-callout-body">
+    <slot />
+  </div>
+</aside>

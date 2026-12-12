@@ -1,0 +1,7 @@
+---
+- name: Configure SayedStack database backups
+  hosts: all
+  become: true
+  gather_facts: false
+  roles:
+    - database_backup

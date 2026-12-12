@@ -1,0 +1,68 @@
+---
+/**
+ * Draws a prepared post body (src/lib/mdx/prepare.ts): HTML chunks as they are, allowlisted components with
+ * the literal props read from the syntax tree, and code fences through Expressive Code. Nothing from the
+ * body is compiled or evaluated (ADR 0013).
+ */
+import { Code } from 'astro-expressive-code/components';
+import type { ArticleComponentName } from '../../lib/mdx/components';
+import type { RenderNode } from '../../lib/mdx/prepare';
+import Accordion from './Accordion.astro';
+import Callout from './Callout.astro';
+import Chart from './Chart.astro';
+import CodeTabs from './CodeTabs.astro';
+import Comparison from './Comparison.astro';
+import DefinitionList from './DefinitionList.astro';
+import Equation from './Equation.astro';
+import Figure from './Figure.astro';
+import GitHubCode from './GitHubCode.astro';
+import IconCard from './IconCard.astro';
+import InlineMath from './InlineMath.astro';
+import KeyTakeaways from './KeyTakeaways.astro';
+import LinkCard from './LinkCard.astro';
+import MermaidDiagram from './MermaidDiagram.astro';
+import MetricGrid from './MetricGrid.astro';
+import PullQuote from './PullQuote.astro';
+import Sources from './Sources.astro';
+import Steps from './Steps.astro';
+import VideoEmbed from './VideoEmbed.astro';
+
+type Props = { nodes: RenderNode[] };
+const { nodes } = Astro.props;
+
+const components: Record<ArticleComponentName, (props: any) => any> = {
+  Accordion,
+  Callout,
+  Chart,
+  CodeTabs,
+  Comparison,
+  DefinitionList,
+  Equation,
+  Figure,
+  GitHubCode,
+  IconCard,
+  InlineMath,
+  KeyTakeaways,
+  LinkCard,
+  MermaidDiagram,
+  MetricGrid,
+  PullQuote,
+  Sources,
+  Steps,
+  VideoEmbed,
+};
+---
+
+{nodes.map((node) => {
+  if (node.type === 'html') return <Fragment set:html={node.html} />;
+  if (node.type === 'code')
+    return <Code code={node.code} lang={node.lang || 'text'} meta={node.meta} />;
+  const Component = components[node.name];
+  return node.children.length > 0 ? (
+    <Component {...node.props}>
+      <Astro.self nodes={node.children} />
+    </Component>
+  ) : (
+    <Component {...node.props} />
+  );
+})}

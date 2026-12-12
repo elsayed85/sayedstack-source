@@ -1,0 +1,19 @@
+[Unit]
+Description=Check Contabo status announcements
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=sayedstack-monitor
+Group=sayedstack-monitor
+EnvironmentFile=/etc/sayedstack-monitoring/telegram.env
+Environment=STATUS_FEED_URL=https://contabo-status.com/rss
+StateDirectory=sayedstack-status-monitor
+StateDirectoryMode=0750
+ExecStart=/usr/local/bin/contabo-status-monitor
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictSUIDSGID=true

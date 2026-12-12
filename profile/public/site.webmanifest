@@ -1,0 +1,23 @@
+{
+  "name": "Elsayed Abdulrahman — GenAI & backend engineer",
+  "short_name": "Sayed",
+  "description": "Dependable AI agents and backend systems built for real work.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8f5ef",
+  "theme_color": "#f8f5ef",
+  "icons": [
+    {
+      "src": "/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

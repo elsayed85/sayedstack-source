@@ -1,0 +1,25 @@
+---
+// A draft the dashboard is writing, rendered as readers will see it (ADR 0018). Never indexed or cached;
+// server/server.mjs lets only the dashboard frame this path.
+import BlogView from '../../views/BlogView.astro';
+import PreviewRefusedPage from '../../views/PreviewRefusedPage.astro';
+import { loadPreview } from '../../lib/content/preview';
+import { notFound, withContent } from '../../lib/content/responses';
+import { content } from '../../lib/content/site';
+
+export const prerender = false;
+
+const client = await content();
+const page = await withContent(() => loadPreview(client, Astro.params.id ?? ''));
+if (page instanceof Response) return page;
+if (!page) return notFound();
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+---
+
+{'refused' in page ? (
+  <PreviewRefusedPage lang={page.lang} title={page.route.post.title} problems={page.refused} />
+) : (
+  <BlogView lang={page.lang} route={page.route} body={page.body} />
+)}
+<script src="../../scripts/preview.ts"></script>

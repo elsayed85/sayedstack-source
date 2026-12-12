@@ -1,0 +1,55 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../data/site';
+import { privacyCopy } from '../i18n/privacy';
+import type { Language } from '../i18n';
+
+type Props = { lang: Language };
+const { lang } = Astro.props;
+const c = privacyCopy[lang];
+/** Splits a paragraph around `{email}` so the address renders as a link. */
+const parts = (text: string) => text.split('{email}');
+---
+
+<BaseLayout lang={lang} title={c.title} description={c.meta}>
+  <section class="page-hero container">
+    <span class="eyebrow">{c.eyebrow}</span>
+    <h1>
+      <span class="marker">{c.title}</span>
+      <span class="accent-period">.</span>
+    </h1>
+    <p>{c.intro}</p>
+  </section>
+  <section class="container section-pad legal-copy">
+    {c.sections.map((section) => (
+      <section>
+        <h2>{section.title}</h2>
+        {[section.paragraphs, section.list, section.after].map((block, index) =>
+          index === 1
+            ? block && (
+                <ul>
+                  {block.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              )
+            : block?.map((paragraph) => (
+                <p>
+                  {parts(paragraph).map((text, part) => (
+                    <>
+                      {part > 0 && (
+                        <a class="inline-link" href={`mailto:${site.email}`} dir="ltr">
+                          {site.email}
+                        </a>
+                      )}
+                      {text}
+                    </>
+                  ))}
+                </p>
+              )),
+        )}
+      </section>
+    ))}
+    <p class="legal-updated">{c.updated}</p>
+  </section>
+</BaseLayout>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Ask Sayed · Direction A · question</title>
+    <link rel="stylesheet" href="../base.css" />
+    <script src="../preview.js" defer></script>
+  </head>
+  <body class="direction-a">
+    <div class="preview">
+      <strong>DESIGN A · WARM NOTEBOOK</strong
+      ><span class="optional">Sample content · nothing is sent</span
+      ><a href="../direction-b/question.html">Compare B ↗</a>
+    </div>
+    <header>
+      <a class="brand" href="home.html"
+        ><span class="mark">?</span> Ask Sayed<small>by SayedStack</small></a
+      >
+      <nav aria-label="Main navigation">
+        <a href="home.html" class="optional">Questions</a
+        ><a href="conversation.html" class="optional">My threads</a
+        ><button
+          class="quiet"
+          data-theme-toggle
+          aria-label="Toggle light and dark theme"
+        >
+          ◐</button
+        ><button class="quiet" data-demo-action>Sign in ↗</button>
+      </nav>
+    </header>
+    <main class="">
+      <a class="back" href="home.html">← Back to questions</a>
+      <article>
+        <div class="question-hero">
+          <span class="tag">Engineering · example question</span>
+          <h1>Where should a tool’s retry boundary live?</h1>
+          <div class="meta">
+            <span>Asked anonymously</span><span>Public question</span>
+          </div>
+          <p>
+            When an agent calls an external service, how do you think about
+            retries without accidentally repeating a side effect?
+          </p>
+          <a class="post-chip" href="https://sayedstack.com/blog"
+            >↗ About a post · Tool boundaries</a
+          >
+        </div>
+        <section class="card answer">
+          <div class="answer-mark">
+            <i>S</i
+            ><span
+              ><strong>Sayed</strong><br />Example answer for design
+              review</span
+            >
+          </div>
+          <div class="answer-body">
+            <p>
+              Start with the smallest operation whose outcome you can
+              understand. A retry is safe only when you know what repeating that
+              operation means.
+            </p>
+            <blockquote>
+              A timeout tells you that you did not receive a result. It does not
+              tell you that nothing happened.
+            </blockquote>
+            <p>
+              For a write, use an idempotency key or check the operation’s state
+              before trying again. Keep the retry policy beside the tool
+              boundary so the agent receives one clear result.
+            </p>
+            <p>
+              Then make the failure explicit: <code>completed</code>,
+              <code>failed</code>, or <code>unknown</code>. An unknown outcome
+              deserves reconciliation, rather than another blind attempt.
+            </p>
+          </div>
+          <div class="answer-actions">
+            <button class="secondary" data-demo-action>♡ Like answer</button
+            ><button class="secondary" data-demo-action>↗ Share</button>
+          </div>
+        </section>
+        <p class="followup">
+          Still curious? <a href="home.html">Ask a follow-up ↗</a>
+        </p>
+        <p class="helper" data-demo-note role="status" hidden></p>
+      </article>
+    </main>
+    <footer>
+      <a href="https://sayedstack.com">← sayedstack.com</a
+      ><span>Ask openly. Talk privately.</span
+      ><a href="https://sayedstack.com/privacy/">Privacy</a>
+    </footer>
+  </body>
+</html>

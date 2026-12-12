@@ -1,0 +1,64 @@
+---
+# Restore the newest daily backup of one database into a scratch database,
+# report what came back, and drop the scratch database.
+# Usage: make restore-test DB=app_auth
+# Recovery (docs/runbook.md): make restore-test DB=app_auth KEEP=1 OWNER=app_auth_user [KEY=...]
+- name: Rehearse a database restore
+  hosts: all
+  become: true
+  gather_facts: false
+  vars_prompt:
+    - name: backup_age_identity
+      prompt: Paste the backup key line (AGE-SECRET-KEY-1...), then press Enter
+      private: true
+  tasks:
+    - name: Validate the database name
+      ansible.builtin.assert:
+        that:
+          - database is defined
+          - database is match('^app_[a-z0-9_]{1,59}$')
+          - owner | default('') is match('^([a-z_][a-z0-9_]{0,62})?$')
+          - key | default('') is match('^((daily|weekly)/' + database + '/[0-9]{8}T[0-9]{6}Z\.dump\.age)?$')
+        fail_msg: Pass an application database, for example make restore-test DB=app_auth.
+
+    - name: Restore the newest daily backup into a scratch database
+      # The identity reaches the tool on stdin; it is never written to the
+      # server's disk outside the tool's private temporary directory. This
+      # relies on pipelining = True in ansible.cfg (no module file on disk).
+      ansible.builtin.command:
+        argv: "{{ restore_command + restore_options }}"
+        stdin: "{{ backup_age_identity }}"
+      vars:
+        restore_options: >-
+          {{ (['--keep'] if keep | default(false) | bool else [])
+             + (['--owner', owner] if owner | default('') else [])
+             + (['--key', key] if key | default('') else []) }}
+        restore_command:
+          - systemd-run
+          - --pipe
+          - --wait
+          - --collect
+          - --quiet
+          - --property=User=sayedstack-backup
+          - --property=Group=sayedstack-backup
+          - --property=EnvironmentFile=/etc/sayedstack-backup/backup.env
+          - --property=Environment=DOCKER_CONFIG=/tmp/docker-config RCLONE_CONFIG=/tmp/rclone.conf
+          - --property=PrivateTmp=true
+          - --property=UMask=0077
+          - /usr/local/bin/sayedstack-db-backup
+          - restore
+          - --database
+          - "{{ database }}"
+      register: restore_result
+      changed_when: false
+      failed_when: false
+      no_log: true
+
+    - name: Show the restore report
+      ansible.builtin.debug:
+        msg: "{{ restore_result.stdout_lines + restore_result.stderr_lines }}"
+
+    - name: Require a successful restore
+      ansible.builtin.assert:
+        that: restore_result.rc == 0
+        fail_msg: The restore check failed; read the report above.

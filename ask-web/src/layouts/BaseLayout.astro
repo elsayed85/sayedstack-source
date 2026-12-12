@@ -1,0 +1,149 @@
+---
+import '../styles/sayed.css';
+import '../styles/app.css';
+import Icon from '../components/Icon.astro';
+import Avatar from '../components/Avatar.astro';
+import { pageUrl } from '../lib/config';
+type Props = {
+  title?: string;
+  description?: string;
+  canonical?: string;
+  noindex?: boolean;
+  structuredData?: object;
+};
+const {
+  title = 'Ask Sayed',
+  description = 'Ask Sayed a public question, start a private conversation, or talk about work.',
+  canonical = pageUrl(Astro.url.pathname),
+  noindex = false,
+  structuredData,
+} = Astro.props;
+const threads = Astro.url.pathname.startsWith('/t') || Astro.url.pathname.startsWith('/my');
+const nonce = Astro.locals.nonce;
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title==='Ask Sayed'?title:`${title} · Ask Sayed`}</title>
+    <meta name="description" content={description} />
+    {noindex ? (
+      <meta name="robots" content="noindex,nofollow" />
+    ) : (
+      <link rel="canonical" href={canonical} />
+    )}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={pageUrl('/social/ask-sayed-v1.png')} />
+    <meta
+      property="og:image:alt"
+      content="Stuck on AI or backend? Ask Sayed. Public questions, private conversations, and work."
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={pageUrl('/social/ask-sayed-v1.png')} />
+    <meta
+      name="twitter:image:alt"
+      content="Stuck on AI or backend? Ask Sayed. Public questions, private conversations, and work."
+    />
+    <link rel="icon" href="/brand/sayed-avatar.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title="Ask Sayed answers" href="/rss.xml" />
+    <script is:inline nonce={nonce}>
+      try {
+        const t = localStorage.getItem('sayedstack-theme');
+        document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+      } catch {}
+    </script>
+    {structuredData && (
+      <script
+        is:inline
+        type="application/ld+json"
+        nonce={nonce}
+        set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')}
+      />
+    )}
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header class="site-header">
+      <div class="nav-shell">
+        <a class="brand" href="/" aria-label="Ask Sayed home">
+          <Avatar />
+          <span>
+            <strong>
+              Sayed<span class="period">.</span>
+            </strong>
+            <small>Ask me anything</small>
+          </span>
+        </a>
+        <nav aria-label="Main navigation">
+          <a href="/" aria-current={!threads ? 'page' : undefined}>
+            Questions
+          </a>
+          <a href="/my" aria-current={threads ? 'page' : undefined}>
+            My threads <span data-alert-dot hidden aria-label="New reply" class="alert-dot"></span>
+          </a>
+          <a href="https://sayedstack.com" class="portfolio-link">
+            The website <Icon />
+          </a>
+        </nav>
+        <div class="nav-actions">
+          <button
+            class="icon-button"
+            type="button"
+            data-theme-toggle
+            aria-label="Switch to dark theme"
+          >
+            <Icon name="moon" />
+          </button>
+          <button class="button button-small button-plain sign-in" data-sign-in>
+            Sign in <Icon />
+          </button>
+          <a class="button button-small button-plain" href="/account" data-account-link hidden>
+            Account
+          </a>
+        </div>
+      </div>
+    </header>
+    <slot />
+    <footer class="site-footer">
+      <a class="footer-brand" href="https://sayedstack.com">
+        Back to sayedstack.com <Icon />
+      </a>
+      <p>Ask openly. Talk privately.</p>
+      <a href="https://sayedstack.com/privacy/">Privacy</a>
+    </footer>
+    <dialog data-sign-in-dialog>
+      <div class="dialog-head">
+        <span class="eyebrow">YOUR ACCOUNT</span>
+        <button class="icon-button" data-close-dialog aria-label="Close sign-in">
+          <Icon name="close" />
+        </button>
+      </div>
+      <h2>
+        A little easier
+        <br />
+        to come back.
+      </h2>
+      <p>Sign in with GitHub to keep your threads together, see new replies, and like answers.</p>
+      <button class="button button-yellow" data-github-sign-in>
+        Continue with GitHub <Icon />
+      </button>
+      <p class="fine-print" data-auth-note role="alert"></p>
+    </dialog>
+    <div class="toast" role="status" aria-live="polite" data-toast hidden></div>
+    <script src="../scripts/global.ts"></script>
+  </body>
+</html>

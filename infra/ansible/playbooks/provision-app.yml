@@ -1,0 +1,7 @@
+---
+- name: Provision a SayedStack application database
+  hosts: all
+  become: true
+  gather_facts: false
+  roles:
+    - app_database

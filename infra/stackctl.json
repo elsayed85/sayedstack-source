@@ -1,0 +1,9 @@
+{
+  "github_owner": "elsayed85",
+  "base_domain": "sayedstack.com",
+  "grafana_dashboard_url": "https://maroonazalea2583.grafana.net/d/sayedstack-operations/sayedstack-operations",
+  "default_port": 8000,
+  "default_health_path": "/health",
+  "default_memory": "512M",
+  "default_cpus": "0.50"
+}

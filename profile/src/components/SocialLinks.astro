@@ -1,0 +1,28 @@
+---
+import { site } from '../data/site';
+import type { Language } from '../i18n';
+type Props = { lang: Language; variant?: 'icons' | 'cards' };
+const { lang, variant = 'icons' } = Astro.props;
+const emailLabel = lang === 'de' ? 'E-Mail' : lang.startsWith('ar') ? 'البريد الإلكتروني' : 'Email';
+---
+
+<div class:list={['social-links', variant === 'cards' && 'social-links-cards']}>
+  {site.socials.map((social) => (
+    <a
+      href={social.href}
+      target={social.href.startsWith('http') ? '_blank' : undefined}
+      rel={social.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+      aria-label={social.label === 'Email' ? emailLabel : social.label}
+    >
+      <span class="social-icon">
+        <img src={social.icon} alt="" width="22" height="22" />
+      </span>
+      {variant === 'cards' && (
+        <>
+          <span>{social.label === 'Email' ? emailLabel : social.label}</span>
+          <img class="social-arrow" src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+        </>
+      )}
+    </a>
+  ))}
+</div>

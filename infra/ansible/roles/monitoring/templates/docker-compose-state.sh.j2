@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+platform_root={{ platform_root | quote }}
+{% raw %}
+metrics_dir=/var/lib/sayedstack-monitoring
+output_file="$metrics_dir/docker-compose-state.prom"
+temporary_file="$(mktemp "$metrics_dir/docker-compose-state.prom.XXXXXX")"
+trap 'rm -f "$temporary_file"' EXIT
+
+label_value() {
+  jq -Rn --arg value "$1" '$value'
+}
+
+metric() {
+  local name="$1"
+  local project="$2"
+  local service="$3"
+  local value="$4"
+  printf '%s{project=%s,service=%s} %s\n' \
+    "$name" "$(label_value "$project")" "$(label_value "$service")" "$value"
+}
+
+container_metric() {
+  local name="$1"
+  local project="$2"
+  local service="$3"
+  local container="$4"
+  local value="$5"
+  printf '%s{project=%s,service=%s,container=%s} %s\n' \
+    "$name" "$(label_value "$project")" "$(label_value "$service")" \
+    "$(label_value "$container")" "$value"
+}
+
+endpoint_metric() {
+  local name="$1"
+  local project="$2"
+  local service="$3"
+  local url="$4"
+  local value="$5"
+  printf '%s{project=%s,service=%s,url=%s} %s\n' \
+    "$name" "$(label_value "$project")" "$(label_value "$service")" \
+    "$(label_value "$url")" "$value"
+}
+
+compose_files=("$platform_root/platform/compose.yml")
+service_count=0
+while IFS= read -r -d '' compose_file; do
+  compose_files+=("$compose_file")
+done < <(find "$platform_root/apps" -mindepth 2 -maxdepth 2 -name compose.yml -print0 2>/dev/null | sort -z)
+
+{
+  printf '# HELP sayedstack_compose_service_expected Whether a service is declared in a managed Compose file.\n'
+  printf '# TYPE sayedstack_compose_service_expected gauge\n'
+  printf '# HELP sayedstack_compose_service_running Whether at least one container for the service is running.\n'
+  printf '# TYPE sayedstack_compose_service_running gauge\n'
+  printf '# HELP sayedstack_compose_service_healthcheck Whether the service container defines a health check.\n'
+  printf '# TYPE sayedstack_compose_service_healthcheck gauge\n'
+  printf '# HELP sayedstack_compose_service_healthy Whether at least one running service container reports healthy.\n'
+  printf '# TYPE sayedstack_compose_service_healthy gauge\n'
+  printf '# HELP sayedstack_compose_service_restart_count Sum of container restart counts for the service.\n'
+  printf '# TYPE sayedstack_compose_service_restart_count gauge\n'
+  printf '# HELP sayedstack_container_cpu_percent Current container CPU utilization reported by Docker.\n'
+  printf '# TYPE sayedstack_container_cpu_percent gauge\n'
+  printf '# HELP sayedstack_container_memory_percent Current container memory utilization reported by Docker.\n'
+  printf '# TYPE sayedstack_container_memory_percent gauge\n'
+  printf '# HELP sayedstack_public_endpoint_up Whether the registered public HTTPS health endpoint returned a 2xx or 3xx response.\n'
+  printf '# TYPE sayedstack_public_endpoint_up gauge\n'
+  printf '# HELP sayedstack_public_endpoint_status_code Last HTTP status code returned by the registered public health endpoint.\n'
+  printf '# TYPE sayedstack_public_endpoint_status_code gauge\n'
+  printf '# HELP sayedstack_public_endpoint_duration_seconds Duration of the last public health endpoint request.\n'
+  printf '# TYPE sayedstack_public_endpoint_duration_seconds gauge\n'
+
+  for compose_file in "${compose_files[@]}"; do
+    [[ -f "$compose_file" ]] || continue
+    compose_dir="$(dirname "$compose_file")"
+    compose_args=(--project-directory "$compose_dir" -f "$compose_file")
+    if [[ -f "$compose_dir/.image.env" ]]; then
+      compose_args+=(--env-file "$compose_dir/.image.env")
+    fi
+
+    project="$(docker compose "${compose_args[@]}" config --format json | jq -er '.name')" || continue
+    while IFS= read -r service; do
+      [[ -n "$service" ]] || continue
+      service_count=$((service_count + 1))
+      mapfile -t container_ids < <(docker ps -aq \
+        --filter "label=com.docker.compose.project=$project" \
+        --filter "label=com.docker.compose.service=$service")
+
+      running=0
+      has_healthcheck=0
+      # Services without a Docker health check are neutral here; availability
+      # is covered by the separate running-state metric.
+      healthy=1
+      restart_count=0
+      if ((${#container_ids[@]} > 0)); then
+        inspect_json="$(docker inspect "${container_ids[@]}")"
+        running="$(jq -r '[.[].State.Running] | any | if . then 1 else 0 end' <<<"$inspect_json")"
+        has_healthcheck="$(jq -r '[.[].Config.Healthcheck != null] | any | if . then 1 else 0 end' <<<"$inspect_json")"
+        if [[ "$has_healthcheck" == 1 ]]; then
+          healthy="$(jq -r '[.[] | select(.State.Running) | .State.Health.Status == "healthy"] | any | if . then 1 else 0 end' <<<"$inspect_json")"
+        fi
+        restart_count="$(jq -r '[.[].RestartCount] | add // 0' <<<"$inspect_json")"
+
+        mapfile -t running_ids < <(jq -r '.[] | select(.State.Running) | .Id' <<<"$inspect_json")
+        if ((${#running_ids[@]} > 0)); then
+          while IFS= read -r stats_json; do
+            container="$(jq -r '.Name' <<<"$stats_json")"
+            cpu_percent="$(jq -r '.CPUPerc | rtrimstr("%")' <<<"$stats_json")"
+            memory_percent="$(jq -r '.MemPerc | rtrimstr("%")' <<<"$stats_json")"
+            container_metric sayedstack_container_cpu_percent "$project" "$service" "$container" "$cpu_percent"
+            container_metric sayedstack_container_memory_percent "$project" "$service" "$container" "$memory_percent"
+          done < <(docker stats --no-stream --format '{{ json . }}' "${running_ids[@]}")
+        fi
+
+        monitoring_url="$(jq -r '[.[] | select(.State.Running) | .Config.Labels["sayedstack.monitoring.url"] // empty][0] // empty' <<<"$inspect_json")"
+        if [[ -n "$monitoring_url" ]]; then
+          if [[ "$monitoring_url" != https://* ]]; then
+            printf 'Ignoring non-HTTPS monitoring URL for %s/%s.\n' "$project" "$service" >&2
+          else
+            response='000 0'
+            if curl_response="$(curl --location --silent --show-error \
+              --output /dev/null --max-time 10 \
+              --write-out '%{http_code} %{time_total}' "$monitoring_url")"; then
+              response="$curl_response"
+            fi
+            read -r status_code duration_seconds <<<"$response"
+            endpoint_up=0
+            if [[ "$status_code" =~ ^[23][0-9][0-9]$ ]]; then
+              endpoint_up=1
+            fi
+            endpoint_metric sayedstack_public_endpoint_up "$project" "$service" "$monitoring_url" "$endpoint_up"
+            endpoint_metric sayedstack_public_endpoint_status_code "$project" "$service" "$monitoring_url" "$((10#$status_code))"
+            endpoint_metric sayedstack_public_endpoint_duration_seconds "$project" "$service" "$monitoring_url" "$duration_seconds"
+          fi
+        fi
+      fi
+
+      metric sayedstack_compose_service_expected "$project" "$service" 1
+      metric sayedstack_compose_service_running "$project" "$service" "$running"
+      metric sayedstack_compose_service_healthcheck "$project" "$service" "$has_healthcheck"
+      metric sayedstack_compose_service_healthy "$project" "$service" "$healthy"
+      metric sayedstack_compose_service_restart_count "$project" "$service" "$restart_count"
+    done < <(docker compose "${compose_args[@]}" config --services)
+  done
+} >"$temporary_file"
+
+if ((service_count == 0)); then
+  printf 'No managed Compose services could be discovered; preserving the previous metrics file.\n' >&2
+  exit 1
+fi
+
+chmod 0640 "$temporary_file"
+mv -f "$temporary_file" "$output_file"
+trap - EXIT
+{% endraw %}

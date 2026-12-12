@@ -1,0 +1,20 @@
+---
+type Step = { title: string; description: string };
+type Props = { items: Step[] };
+
+const { items } = Astro.props;
+---
+
+<ol class="article-steps">
+  {items.map((item, index) => (
+    <li>
+      <span class="article-step-number" aria-hidden="true">
+        {String(index + 1).padStart(2, '0')}
+      </span>
+      <div>
+        <strong>{item.title}</strong>
+        <p>{item.description}</p>
+      </div>
+    </li>
+  ))}
+</ol>

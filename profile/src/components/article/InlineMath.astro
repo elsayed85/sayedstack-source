@@ -1,0 +1,14 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+type Props = { latex: string };
+const { latex } = Astro.props;
+const html = katex.renderToString(latex, {
+  throwOnError: true,
+  trust: false,
+  output: 'htmlAndMathml',
+});
+---
+
+<span class="article-inline-math" set:html={html} />

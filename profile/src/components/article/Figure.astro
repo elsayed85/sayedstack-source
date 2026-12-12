@@ -1,0 +1,24 @@
+---
+type Props = { src: string; alt: string; caption?: string; credit?: string; zoomLabel?: string };
+
+const { src, alt, caption, credit, zoomLabel = 'View full size' } = Astro.props;
+---
+
+<figure class="article-figure">
+  <a
+    class="article-figure-zoom"
+    href={src}
+    target="_blank"
+    rel="noopener"
+    data-figure-link
+    aria-label={`${zoomLabel}: ${alt || caption || ''}`}
+  >
+    <img src={src} alt={alt} loading="lazy" decoding="async" />
+  </a>
+  {(caption || credit) && (
+    <figcaption>
+      {caption && <span>{caption}</span>}
+      {credit && <small>{credit}</small>}
+    </figcaption>
+  )}
+</figure>

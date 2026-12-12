@@ -1,0 +1,65 @@
+---
+import type { Question } from '../lib/ask/client';
+import Icon from './Icon.astro';
+import { markdownExcerpt } from '../lib/markdown';
+type Props = { question: Question };
+const { question: q } = Astro.props;
+---
+
+<article class="answer-card">
+  <div class="card-heading">
+    {q.topic && (
+      <a href={`/topics/${encodeURIComponent(q.topic.slug)}`} class="topic-tag">
+        {q.topic.name}
+      </a>
+    )}
+    <span class="example-label">
+      {q.asker?.picture && (
+        <img
+          class="asker-picture"
+          src={q.asker.picture}
+          alt=""
+          width="20"
+          height="20"
+          loading="lazy"
+          referrerpolicy="no-referrer"
+        />
+      )}
+      {q.asker?.name ?? q.asker?.login ?? 'Anonymous'}
+    </span>
+  </div>
+  <h3 dir="auto">
+    <a href={`/q/${q.id}`}>{q.title || q.question}</a>
+  </h3>
+  {q.title && (
+    <p class="question-excerpt" dir="auto">
+      {q.question}
+    </p>
+  )}
+  {q.answer && (
+    <div class="answer-excerpt">
+      <span class="mini-avatar">
+        <img src="/brand/sayed-avatar.svg" width="28" height="28" alt="" />
+      </span>
+      <div>
+        <span class="answer-author">Sayed’s answer</span>
+        <p dir="auto">{markdownExcerpt(q.answer.body)}</p>
+      </div>
+    </div>
+  )}
+  <div class="card-footer">
+    {q.post ? (
+      <a class="post-link" href={`https://sayedstack.com/blog/p/${q.post.id}`}>
+        <Icon name="chat" />
+        About a post <span>· {q.post.title}</span>
+      </a>
+    ) : (
+      <span class="post-link">
+        {q.like_count} {q.like_count === 1 ? 'like' : 'likes'}
+      </span>
+    )}
+    <a class="read-answer" href={`/q/${q.id}`}>
+      Read answer <Icon />
+    </a>
+  </div>
+</article>

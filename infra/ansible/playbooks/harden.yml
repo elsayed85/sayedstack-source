@@ -1,0 +1,45 @@
+---
+- name: Harden SSH after deployment-user verification
+  hosts: all
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Require the verified deployment account
+      ansible.builtin.assert:
+        that:
+          - ansible_user == deploy_user
+        fail_msg: Run this playbook only after switching inventory to the deploy user.
+  tasks:
+    - name: Remove superseded hardening file
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d/99-sayedstack-hardening.conf
+        state: absent
+      notify: Validate and restart SSH
+
+    - name: Disable password and direct root SSH access
+      ansible.builtin.copy:
+        # OpenSSH uses the first value it reads. This must sort before
+        # Contabo's 50-cloud-init.conf, which enables password login.
+        dest: /etc/ssh/sshd_config.d/00-sayedstack-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PubkeyAuthentication yes
+          PermitRootLogin no
+          X11Forwarding no
+          MaxAuthTries 3
+      notify: Validate and restart SSH
+  handlers:
+    - name: Validate SSH configuration
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: false
+      listen: Validate and restart SSH
+
+    - name: Restart SSH
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
+      listen: Validate and restart SSH

@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Finishing sign-in" noindex>
+  <main id="main">
+    <section class="status-panel">
+      <h1>Bringing you back.</h1>
+      <p role="status" data-callback-status>
+        Finishing sign-in…
+      </p>
+      <a class="button button-plain" href="/">
+        Back to Ask
+      </a>
+    </section>
+  </main>
+  <script>
+    import { session } from '../../lib/auth';
+    const url = new URL(location.href);
+    history.replaceState(null, '', '/auth/callback');
+    void session()
+      .complete(url)
+      .then((path) => location.replace(path))
+      .catch((error) => {
+        document.querySelector('[data-callback-status]')!.textContent =
+          error instanceof Error ? error.message : 'Sign-in could not finish. Please try again.';
+      });
+  </script>
+</BaseLayout>

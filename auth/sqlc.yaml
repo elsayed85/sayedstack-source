@@ -1,0 +1,51 @@
+version: "2"
+# One generated package per module, all reading the same migrations as schema.
+# Regenerate with `make generate`; CI fails if the generated code is stale.
+overrides:
+  go:
+    overrides:
+      - db_type: uuid
+        go_type: github.com/google/uuid.UUID
+      - db_type: uuid
+        nullable: true
+        go_type: github.com/google/uuid.NullUUID
+      - db_type: timestamptz
+        go_type: time.Time
+      - db_type: timestamptz
+        nullable: true
+        go_type:
+          type: time.Time
+          pointer: true
+      - db_type: text
+        nullable: true
+        go_type:
+          type: string
+          pointer: true
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: internal/identity/adapters/postgres/queries.sql
+    gen:
+      go:
+        package: sqlcgen
+        out: internal/identity/adapters/postgres/sqlcgen
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations
+    queries: internal/oauth/adapters/postgres/queries.sql
+    gen:
+      go:
+        package: sqlcgen
+        out: internal/oauth/adapters/postgres/sqlcgen
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations
+    queries: internal/account/adapters/postgres/queries.sql
+    gen:
+      go:
+        package: sqlcgen
+        out: internal/account/adapters/postgres/sqlcgen
+        sql_package: pgx/v5
+        emit_empty_slices: true

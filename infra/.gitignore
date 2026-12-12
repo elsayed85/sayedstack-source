@@ -1,0 +1,11 @@
+.DS_Store
+.env
+*.retry
+ansible/inventory/hosts.yml
+secrets/*.env
+!secrets/*.env.example
+secrets/apps/*.env
+.venv/
+__pycache__/
+*.py[cod]
+

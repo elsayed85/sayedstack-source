@@ -1,0 +1,63 @@
+name: Deploy platform
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-infrastructure
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Ansible
+        run: |
+          pip install -r requirements-dev.txt
+          ansible-galaxy collection install -r ansible/requirements.yml
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          HOST_KEY: ${{ secrets.SERVER_HOST_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts
+      - name: Create ephemeral deployment configuration
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          PLATFORM_ENV: ${{ secrets.PLATFORM_ENV }}
+          MONITORING_ENV: ${{ secrets.MONITORING_ENV }}
+          BACKUP_ENV: ${{ secrets.BACKUP_ENV }}
+        run: |
+          install -m 700 -d secrets
+          printf '%s\n' "$PLATFORM_ENV" > secrets/platform.env
+          chmod 600 secrets/platform.env
+          printf '%s\n' "$MONITORING_ENV" > secrets/monitoring.env
+          chmod 600 secrets/monitoring.env
+          printf '%s\n' "$BACKUP_ENV" > secrets/backup.env
+          chmod 600 secrets/backup.env
+          cat > ansible/inventory/hosts.yml <<EOF
+          all:
+            hosts:
+              production:
+                ansible_host: $SERVER_HOST
+                ansible_user: $SERVER_USER
+          EOF
+      - name: Apply the reviewed platform revision
+        env:
+          ANSIBLE_CONFIG: ansible/ansible.cfg
+        run: |
+          ansible-playbook -i ansible/inventory/hosts.yml ansible/playbooks/platform.yml
+          ansible-playbook -i ansible/inventory/hosts.yml ansible/playbooks/monitoring.yml
+          ansible-playbook -i ansible/inventory/hosts.yml ansible/playbooks/backups.yml

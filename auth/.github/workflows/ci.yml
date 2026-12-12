@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main] # main is tested by deploy.yml before it deploys
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Generated SQL code is up to date
+        run: go tool sqlc diff
+      # Tool versions are pinned so a new release cannot block an unrelated deploy.
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
+      - name: Known vulnerabilities in dependencies and the Go toolchain
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+      - name: Unit and integration tests (PostgreSQL via Testcontainers)
+        run: go test -race ./...
+      - name: Image builds
+        run: docker build --tag sayedstack-auth:ci .

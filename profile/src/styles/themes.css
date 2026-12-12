@@ -1,0 +1,8 @@
+/* Only structural mode differences live here. All color values are in data/theme.json. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+:root[data-theme='dark'] img[src^='/icons/'] {
+  filter: invert(1);
+}

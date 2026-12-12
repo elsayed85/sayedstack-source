@@ -1,0 +1,286 @@
+.honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.form-error {
+  border: 1px solid var(--accent-text);
+  border-radius: 5px;
+  padding: 12px;
+  color: var(--accent-text);
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 18px;
+  background: var(--paper);
+}
+.alert-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: var(--accent-text);
+  border-radius: 50%;
+}
+.identity-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin-block: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  cursor: pointer;
+}
+.identity-choice:hover {
+  border-color: var(--muted);
+}
+.identity-control {
+  position: relative;
+  display: inline-flex;
+  inline-size: 20px;
+  block-size: 20px;
+  flex: 0 0 20px;
+}
+.identity-choice input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--muted);
+  border-radius: 4px;
+  background: var(--surface);
+  cursor: inherit;
+}
+.identity-choice input:checked {
+  background: var(--yellow);
+  border-color: var(--ink);
+}
+.identity-choice input:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 3px;
+}
+.identity-tick {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  color: var(--ink-on-yellow);
+  pointer-events: none;
+}
+.identity-tick .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.identity-choice input:checked + .identity-tick {
+  opacity: 1;
+}
+.identity-copy {
+  display: grid;
+  gap: 2px;
+  line-height: 1.4;
+}
+.identity-copy > span {
+  font-size: 13px;
+  font-weight: 600;
+}
+.identity-copy small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.topic-filters a {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+}
+.topic-filters a.selected {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.answer-list {
+  display: grid;
+  gap: 24px;
+}
+.outage {
+  max-width: 780px;
+  margin: 70px auto 100px;
+}
+.outage h1 {
+  font-size: 32px;
+  letter-spacing: -0.04em;
+}
+.outage p {
+  max-width: 560px;
+  margin-inline: auto;
+}
+.load-more {
+  margin-top: 28px;
+}
+.follow-context {
+  font-size: 12px;
+  color: var(--muted);
+}
+.follow-context a {
+  text-decoration: underline;
+}
+.confirmation label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 20px;
+}
+.confirmation-actions {
+  margin-top: 24px;
+}
+.status-panel {
+  max-width: 800px;
+  margin: 50px auto 80px;
+  padding: 28px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 5px 5px 0 var(--shadow-ink);
+}
+.status-panel h1 {
+  font-size: 34px;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+.status-panel p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.status-actions {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.thread-edit {
+  margin: 20px 24px;
+}
+.thread-edit label {
+  font-size: 13px;
+  font-weight: 700;
+}
+.thread-edit textarea {
+  margin-block: 10px 15px;
+}
+.thread-extra {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.thread-extra a {
+  text-decoration: underline;
+}
+.thread-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 0 24px 22px;
+}
+.thread-toolbar button {
+  font-size: 11px;
+}
+.thread-info {
+  margin: 20px 24px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.my-list {
+  display: grid;
+  gap: 14px;
+}
+.my-thread {
+  display: block;
+  border: 1px solid var(--line);
+  padding: 18px;
+  border-radius: 6px;
+}
+.my-thread strong {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+}
+.my-thread small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.my-thread .alert-dot {
+  margin-left: 8px;
+}
+.my-more {
+  margin-top: 20px;
+}
+@media (max-width: 680px) {
+  .section-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .sort select {
+    width: auto;
+    min-width: 155px;
+  }
+  .status-panel {
+    margin-top: 28px;
+    padding: 22px 16px;
+  }
+  .status-panel h1 {
+    font-size: 28px;
+  }
+  .identity-choice {
+    font-size: 11px;
+  }
+  .topic-filters a {
+    min-height: 38px;
+    font-size: 10px;
+  }
+  .form-error {
+    font-size: 12px;
+  }
+  .thread-extra {
+    padding-inline: 14px;
+  }
+  .thread-toolbar {
+    padding-inline: 14px;
+  }
+  .thread-edit {
+    margin-inline: 14px;
+  }
+}
+.asker-picture {
+  border-radius: 50%;
+  vertical-align: middle;
+  object-fit: cover;
+}
+#question {
+  scroll-margin-top: 104px;
+}
+.small-spark {
+  display: inline-flex;
+}
+.small-spark > .icon {
+  width: 1em;
+  height: 1em;
+}
+@media (max-width: 680px) {
+  #question {
+    scroll-margin-top: 140px;
+  }
+}

@@ -1,0 +1,269 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArticleActions from '../components/article/ArticleActions.astro';
+import RelatedPosts from '../components/article/RelatedPosts.astro';
+import AskPostForm from '../components/AskPostForm.astro';
+import PostQuestions from '../components/PostQuestions.astro';
+import { copy, localPath, type Language } from '../i18n';
+import { browseCopy, fill } from '../i18n/browse';
+import { site } from '../data/site';
+import { formatDate, formatDay, formatNumber } from '../lib/blog';
+import { kindPath, type Post } from '../lib/content';
+import { bodyCache, type RenderedBody } from '../lib/mdx/cache';
+import type { Heading } from '../lib/mdx/prepare';
+import { articleStructuredData, productionPageUrl } from '../lib/seo';
+import '../styles/article.css';
+import '../styles/article-blocks.css';
+
+type Props = {
+  post: Post;
+  lang: Language;
+  /** hreflang: real translations only. */
+  alternates: Partial<Record<Language, string>>;
+  /** The language switcher: translations, else this post in that interface. */
+  switchPaths: Partial<Record<Language, string>>;
+  /** No version in the reader's language: the English post in their interface (ADR 0015). */
+  fallback: boolean;
+  cacheKey: string;
+  /** The cached body, or undefined when the `body` slot carries a freshly prepared one. */
+  cached?: RenderedBody;
+  headings?: Heading[];
+};
+const {
+  post,
+  lang,
+  alternates,
+  switchPaths,
+  fallback,
+  cacheKey,
+  cached,
+  headings = [],
+} = Astro.props;
+const c = copy[lang].common;
+const b = browseCopy[lang];
+
+// The body renders first, into a string, so the whole rendered body can be cached (ADR 0014).
+let body = cached;
+if (!body) {
+  try {
+    body = { html: await Astro.slots.render('body'), headings };
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        msg: 'post body failed to render',
+        post: post.id,
+        error: String(error),
+      }),
+    );
+    throw error;
+  }
+  bodyCache.set(cacheKey, body, post.id);
+}
+const articleHeadings = body.headings.filter(
+  (heading) => heading.depth === 2 || heading.depth === 3,
+);
+const { details, series } = post;
+// A fallback page's canonical is the English post, so search engines fold it into the original.
+const canonicalUrl =
+  post.seo.canonicalUrl ?? (fallback ? productionPageUrl(post.canonicalPath) : undefined);
+// The post's own text carries its language, which differs from the interface's on a fallback page.
+const text = { lang: post.lang, dir: post.lang === 'ar' ? 'rtl' : 'ltr' };
+---
+
+<BaseLayout
+  lang={lang}
+  title={post.seo.title}
+  description={post.seo.description}
+  image={post.seo.image ?? undefined}
+  imageAlt={post.seo.imageAlt ?? undefined}
+  imageIsSocial={post.seo.image ? post.seo.imageIsSocial : true}
+  canonicalUrl={canonicalUrl}
+  noindex={post.seo.noindex}
+  alternatePaths={Object.keys(alternates).length > 1 ? alternates : undefined}
+  switchPaths={switchPaths}
+  pageType="article"
+  publishedAt={post.publishedAt}
+  updatedAt={post.updatedAt ?? undefined}
+  tags={[...post.topics.map((topic) => topic.name), ...post.tags]}
+  structuredData={articleStructuredData(post, lang)}
+>
+  <div
+    class="article-progress"
+    role="progressbar"
+    aria-label={c.articleProgress}
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="0"
+  >
+    <span></span>
+  </div>
+  <article class="article-page container" data-kind={post.kind}>
+    <a class="back-link" href={localPath(lang, '/blog')}>
+      <img src="/icons/arrow-left.svg" alt="" width="18" height="18" /> {c.back}
+    </a>
+    {fallback && <p class="fallback-notice">{b.fallbackNotice}</p>}
+    {post.cover && (
+      <figure class="article-cover">
+        <img src={post.cover.url} alt={post.cover.alt} fetchpriority="high" decoding="async" />
+        {(post.cover.caption || post.cover.credit) && (
+          <figcaption>
+            {post.cover.caption}
+            {post.cover.caption && post.cover.credit && ' · '}
+            {post.cover.credit}
+          </figcaption>
+        )}
+      </figure>
+    )}
+    <header class="article-header">
+      <div class="article-kicker">
+        <a class="kind-badge" href={kindPath(lang, post.kind)}>
+          {b.kinds[post.kind].one}
+        </a>
+        {post.topics.length > 0 && (
+          <ul class="tag-list" aria-label={b.topicsLabel}>
+            {post.topics.map((topic) => (
+              <li>
+                <a href={topic.path}>{topic.name}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {series && (
+        <p class="series-badge">
+          <a href={series.path}>
+            {fill(b.partOf, {
+              position: formatNumber(series.position, lang),
+              total: formatNumber(series.total, lang),
+              name: series.name,
+            })}
+          </a>
+        </p>
+      )}
+      <h1 {...text}>{post.title}</h1>
+      <p {...text}>{post.description}</p>
+      <div class="article-header-bottom">
+        <div class="article-author">
+          <span class="photo-glass photo-glass-round">
+            <img src={site.assets.portrait} alt="" width="42" height="42" />
+          </span>
+          <div>
+            <span>
+              {c.by} <a href={localPath(lang)}>{site.shortName}</a>
+            </span>
+            <small>
+              <time datetime={post.publishedAt.toISOString()}>
+                {formatDate(post.publishedAt, lang)}
+              </time>
+              <span aria-hidden="true"> · </span>
+              {formatNumber(post.readingMinutes, lang)} {c.minRead}
+            </small>
+          </div>
+        </div>
+        <ArticleActions lang={lang} title={post.title} />
+      </div>
+      {post.updatedAt && (
+        <p class="article-updated">
+          {c.updated}:{' '}
+          <time datetime={post.updatedAt.toISOString()}>{formatDate(post.updatedAt, lang)}</time>
+        </p>
+      )}
+      {(details.eventName || details.slidesUrl || details.videoUrl || details.externalUrl) && (
+        <dl class="post-details">
+          {details.eventName && (
+            <div>
+              <dt>{b.event}</dt>
+              <dd>
+                {details.eventName}
+                {details.eventDate && (
+                  <>
+                    {' · '}
+                    <time datetime={details.eventDate}>{formatDay(details.eventDate, lang)}</time>
+                  </>
+                )}
+              </dd>
+            </div>
+          )}
+          <div class="post-details-links">
+            {details.externalUrl && (
+              <a class="button button-yellow" href={details.externalUrl} rel="noopener noreferrer">
+                {b.original} <img src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+              </a>
+            )}
+            {details.videoUrl && (
+              <a class="button button-yellow" href={details.videoUrl} rel="noopener noreferrer">
+                {b.video} <img src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+              </a>
+            )}
+            {details.slidesUrl && (
+              <a class="button button-plain" href={details.slidesUrl} rel="noopener noreferrer">
+                {b.slides} <img src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+              </a>
+            )}
+          </div>
+        </dl>
+      )}
+    </header>
+    <div
+      class:list={['article-layout', { 'article-layout--with-toc': articleHeadings.length > 0 }]}
+    >
+      <div class="article-body prose" id="article-content" {...text} set:html={body.html} />
+      {articleHeadings.length > 0 && (
+        <aside class="article-toc" aria-label={c.onThisPage}>
+          <details open>
+            <summary>{c.onThisPage}</summary>
+            <nav aria-label={c.onThisPage}>
+              <ol {...text}>
+                {articleHeadings.map((heading) => (
+                  <li class:list={[{ 'article-toc-subheading': heading.depth === 3 }]}>
+                    <a href={`#${heading.slug}`}>{heading.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </details>
+        </aside>
+      )}
+    </div>
+    {series && (series.previous || series.next) && (
+      <nav class="series-nav" aria-label={series.name}>
+        {series.previous ? (
+          <a href={series.previous.path} rel="prev">
+            <small>{b.previousPart}</small>
+            <strong>{series.previous.title}</strong>
+          </a>
+        ) : (
+          <span></span>
+        )}
+        {series.next && (
+          <a href={series.next.path} rel="next">
+            <small>{b.nextPart}</small>
+            <strong>{series.next.title}</strong>
+          </a>
+        )}
+      </nav>
+    )}
+    {!post.id.startsWith('preview:') && (
+      <>
+        <PostQuestions lang={lang} postIds={post.questionPostIds} />
+        <AskPostForm lang={lang} postId={post.id} />
+      </>
+    )}
+    <footer class="article-footer">
+      <span>{c.thanks}</span>
+      <a class="text-link" href={localPath(lang, '/blog')}>
+        {c.moreNotes} <img src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+      </a>
+    </footer>
+    <RelatedPosts lang={lang} posts={post.related} />
+  </article>
+  <dialog class="article-lightbox" aria-label={c.imagePreview}>
+    <button type="button" data-close-lightbox aria-label={c.closeImage}>
+      ×
+    </button>
+    <img src="" alt="" />
+  </dialog>
+  <script src="../scripts/article.ts"></script>
+  <script src="../scripts/article-blocks.ts"></script>
+</BaseLayout>

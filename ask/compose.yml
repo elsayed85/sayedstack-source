@@ -1,0 +1,53 @@
+# Development: PostgreSQL on 127.0.0.1:5435, and optionally the API in a container on 127.0.0.1:8001.
+#   docker compose up -d db                      # database only; run the app with `make run`
+#   docker compose --profile app up --build      # database, migrations and the API in containers
+name: sayedstack-ask-dev
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ask
+      POSTGRES_PASSWORD: ask
+      POSTGRES_DB: app_ask
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ask -d app_ask"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: .
+    profiles: [app]
+    command: ["migrate"]
+    env_file: [.env.development]
+    environment:
+      DATABASE_URL: postgresql://ask:ask@db:5432/app_ask
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    profiles: [app]
+    env_file: [.env.development]
+    environment:
+      DATABASE_URL: postgresql://ask:ask@db:5432/app_ask
+      HTTP_PORT: "8001"
+      # Auth's and Content's `make run` on the host; the issuer stays what Auth writes into tokens.
+      AUTH_JWKS_URL: http://host.docker.internal:8080/jwks.json
+      CONTENT_API_URL: http://host.docker.internal:8000/content/v1
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db:

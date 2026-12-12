@@ -1,0 +1,99 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import InlineText from '../components/InlineText.astro';
+import SocialLinks from '../components/SocialLinks.astro';
+import { site } from '../data/site';
+import { copy, type Language } from '../i18n';
+import { askEntryUrl } from '../i18n/ask';
+import { askEntryCopy } from '../i18n/ask-entry';
+import { Icon } from 'astro-icon/components';
+import '../styles/ask-entry.css';
+type Props = { lang: Language };
+const { lang } = Astro.props;
+const c = copy[lang].contact;
+const a = askEntryCopy[lang];
+const ask = askEntryUrl();
+const channels = [
+  {
+    mode: 'private' as const,
+    title: a.privateTitle,
+    body: a.privateBody,
+    action: a.privateAction,
+    icon: 'ph:lock-simple',
+  },
+  {
+    mode: 'public' as const,
+    title: a.publicTitle,
+    body: a.publicBody,
+    action: a.publicAction,
+    icon: 'ph:chat-circle-dots',
+  },
+  {
+    mode: 'work' as const,
+    title: a.workTitle,
+    body: a.workBody,
+    action: a.workAction,
+    icon: 'ph:briefcase',
+  },
+];
+---
+
+<BaseLayout lang={lang} title={c.pageTitle} description={ask ? a.contactMeta : c.meta}>
+  <section class="contact-page container">
+    <div class="contact-intro">
+      <span class="eyebrow">{c.eyebrow}</span>
+      <h1>
+        {c.titleStart} <span class="marker">{c.titleMark}</span>
+        <span class="accent-period">.</span>
+      </h1>
+      <p>
+        <InlineText text={ask ? a.contactIntro : c.intro} lang={lang} />
+      </p>
+      {ask ? (
+        <div class="contact-alternatives">
+          <p class="eyebrow">{a.elsewhere}</p>
+          <SocialLinks lang={lang} />
+        </div>
+      ) : (
+        <a class="button button-yellow" href={`mailto:${site.email}?subject=Hello%20Sayed`}>
+          {c.emailAction} <img src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+        </a>
+      )}
+    </div>
+    {ask ? (
+      <section
+        class="contact-conversations"
+        data-contact-options
+        aria-labelledby="conversation-options"
+      >
+        <span class="eyebrow">{a.contactLabel}</span>
+        <h2 id="conversation-options">{a.contactTitle}</h2>
+        <ul>
+          {channels.map((channel) => (
+            <li>
+              <a href={askEntryUrl(channel.mode)} data-channel={channel.mode}>
+                <span class="contact-option-icon" aria-hidden="true">
+                  <Icon name={channel.icon} size={25} />
+                </span>
+                <span class="contact-option-copy">
+                  <strong>{channel.title}</strong>
+                  <span>{channel.body}</span>
+                  <b>{channel.action}</b>
+                </span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="contact-options-note">{a.contactNote}</p>
+      </section>
+    ) : (
+      <div class="contact-panel">
+        <span class="eyebrow">{c.find}</span>
+        <h2>{c.channel}</h2>
+        <SocialLinks lang={lang} variant="cards" />
+        <p class="contact-panel-note">{c.note}</p>
+      </div>
+    )}
+  </section>
+</BaseLayout>

@@ -1,0 +1,110 @@
+.site-preferences {
+  position: relative;
+  flex: none;
+}
+.site-preferences > summary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+  list-style: none;
+  transition:
+    background-color 300ms var(--curve),
+    transform 220ms var(--curve);
+}
+.site-preferences > summary::-webkit-details-marker {
+  display: none;
+}
+.site-preferences > summary:hover,
+.site-preferences[open] > summary {
+  background: var(--hover-surface);
+  color: var(--ink);
+  transform: translateY(-2px);
+}
+.site-preferences > summary:active {
+  transform: translateY(1px);
+}
+.site-preferences > summary svg {
+  width: 20px;
+  height: 20px;
+}
+.preferences-panel {
+  position: absolute;
+  z-index: 75;
+  top: calc(100% + 12px);
+  inset-inline-end: 0;
+  display: grid;
+  gap: 10px;
+  width: 270px;
+  padding: 18px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 5px 5px 0 var(--shadow-ink);
+}
+.preferences-panel .arabic-variant-menu {
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+}
+.theme-control {
+  display: grid;
+  gap: 10px;
+}
+.preferences-panel .theme-control {
+  margin-top: 8px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.theme-options button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 9px 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  transition:
+    background-color 300ms var(--curve),
+    transform 220ms var(--curve);
+}
+.theme-options button:hover {
+  background: var(--paper-deep);
+  transform: translateY(-2px);
+}
+.theme-options button:active {
+  transform: translateY(1px);
+}
+.theme-options button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--yellow);
+  color: var(--ink-on-yellow);
+  box-shadow: 2px 2px 0 var(--shadow-ink);
+}
+.theme-options svg {
+  width: 19px;
+  height: 19px;
+}
+@media (max-width: 850px) {
+  .site-preferences {
+    display: none;
+  }
+  .mobile-menu .theme-options {
+    max-width: 360px;
+  }
+  .mobile-menu .theme-options button {
+    font-size: 14px;
+  }
+}

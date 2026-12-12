@@ -1,0 +1,39 @@
+---
+import { Code } from 'astro-expressive-code/components';
+
+type Snippet = { label: string; code: string; language: string; filename?: string };
+type Props = { id: string; label: string; snippets: [Snippet, Snippet, ...Snippet[]] };
+
+const { id, label, snippets } = Astro.props;
+if (!/^[a-z][a-z0-9-]*$/.test(id))
+  throw new Error('CodeTabs id must use lowercase letters, numbers, and hyphens.');
+---
+
+<div class="article-code-tabs" data-code-tabs aria-label={label}>
+  <div class="article-code-tablist" role="tablist" aria-label={label}>
+    {snippets.map((snippet, index) => (
+      <button
+        type="button"
+        role="tab"
+        id={`${id}-tab-${index}`}
+        aria-controls={`${id}-panel-${index}`}
+        aria-selected={index === 0 ? 'true' : 'false'}
+        tabindex={index === 0 ? 0 : -1}
+      >
+        {snippet.label}
+      </button>
+    ))}
+  </div>
+  {snippets.map((snippet, index) => (
+    <div
+      class="article-code-panel"
+      role="tabpanel"
+      id={`${id}-panel-${index}`}
+      aria-labelledby={`${id}-tab-${index}`}
+      hidden={index !== 0}
+      tabindex="0"
+    >
+      <Code code={snippet.code} lang={snippet.language} title={snippet.filename} />
+    </div>
+  ))}
+</div>

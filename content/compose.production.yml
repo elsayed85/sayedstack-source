@@ -1,0 +1,89 @@
+# Production stack for api.sayedstack.com/content, deployed by .github/workflows/deploy.yml into
+# /opt/sayedstack/apps/content. Secrets live in that directory's .env (`./stackctl secret set content NAME`);
+# see README "Deploy". Routing follows architecture/docs/routing.md.
+name: sayedstack-content
+
+x-image: &image ghcr.io/elsayed85/sayedstack-content:${IMAGE_TAG:?IMAGE_TAG is required}
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  content:
+    image: *image
+    <<: *hardening
+    restart: unless-stopped
+    # The server drains requests for up to 20 s; 25 s lets it finish before Docker kills the container.
+    stop_grace_period: 25s
+    env_file:
+      - .env
+    environment:
+      ENVIRONMENT: production
+    networks:
+      - edge
+      - data
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
+        reservations:
+          memory: 64M
+    healthcheck:
+      test: ["CMD", "content", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # At 0.25 CPU the app can take ~30 s to boot. Failures in the start window don't count, and the first
+      # success (probed every 5 s) marks it healthy, well inside the deploy's 120 s wait.
+      start_period: 90s
+      start_interval: 5s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=sayedstack_edge
+      - traefik.http.routers.content.rule=Host(`api.sayedstack.com`) && PathPrefix(`/content/`)
+      - traefik.http.routers.content.entrypoints=websecure
+      - traefik.http.routers.content.tls.certresolver=cloudflare
+      - traefik.http.routers.content.service=content
+      - traefik.http.routers.content.middlewares=security-headers@file,api-ratelimit@file,api-body-limit@file
+      - traefik.http.routers.content-media.rule=Host(`api.sayedstack.com`) && PathPrefix(`/content/v1/admin/media`)
+      - traefik.http.routers.content-media.entrypoints=websecure
+      - traefik.http.routers.content-media.tls.certresolver=cloudflare
+      - traefik.http.routers.content-media.service=content
+      - traefik.http.routers.content-media.middlewares=security-headers@file,api-ratelimit@file,content-upload-limit
+      - traefik.http.middlewares.content-upload-limit.buffering.maxRequestBodyBytes=6291456
+      - traefik.http.routers.content-ops.rule=Host(`api.sayedstack.com`) && PathRegexp(`^/ops/content/(health|openapi\.json)$`)
+      - traefik.http.routers.content-ops.entrypoints=websecure
+      - traefik.http.routers.content-ops.tls.certresolver=cloudflare
+      - traefik.http.routers.content-ops.service=content
+      - traefik.http.routers.content-ops.middlewares=security-headers@file,api-ratelimit@file,content-ops-path
+      - traefik.http.middlewares.content-ops-path.replacepathregex.regex=^/ops/content/(.*)
+      - traefik.http.middlewares.content-ops-path.replacepathregex.replacement=/$${1}
+      - traefik.http.services.content.loadbalancer.server.port=8000
+      - sayedstack.monitoring.url=https://api.sayedstack.com/ops/content/health
+
+  # Run by deploy/remote-deploy.sh from the new image before the new revision starts.
+  migrate:
+    image: *image
+    <<: *hardening
+    profiles: [migrate]
+    command: ["migrate"]
+    env_file:
+      - .env
+    environment:
+      ENVIRONMENT: production
+    networks:
+      - data
+
+networks:
+  edge:
+    name: sayedstack_edge
+    external: true
+  data:
+    name: sayedstack_data
+    external: true

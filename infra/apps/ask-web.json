@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "name": "ask-web",
+  "repository": "elsayed85/sayedstack-ask-web",
+  "local_path": "../ask-web",
+  "domain": "ask.sayedstack.com",
+  "service": "ask-web",
+  "internal_port": 4322,
+  "health_path": "/health",
+  "database": false,
+  "redis": false,
+  "resources": {
+    "memory": "256M",
+    "cpus": "0.25"
+  },
+  "branch": "main",
+  "workflow": "deploy.yml",
+  "compose_project": "sayedstack-ask-web",
+  "lifecycle": "active"
+}

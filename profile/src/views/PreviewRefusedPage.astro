@@ -1,0 +1,38 @@
+---
+// A draft preview whose MDX the site's parser refuses (ADR 0018): what to fix, instead of an error page.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import type { Language } from '../i18n';
+
+type Props = { lang: Language; title: string; problems: string[] };
+const { lang, title, problems } = Astro.props;
+---
+
+<BaseLayout lang={lang} title={title || 'Draft preview'} noindex>
+  <section class="preview-refused container" dir="ltr" lang="en">
+    <span class="eyebrow">Draft preview</span>
+    <h1>The site can't show this draft yet</h1>
+    <p>Fix these and the preview updates by itself:</p>
+    <ul>
+      {problems.map((problem) => (
+        <li>
+          <code>{problem}</code>
+        </li>
+      ))}
+    </ul>
+  </section>
+</BaseLayout>
+
+<style>
+  .preview-refused {
+    padding-block: 4rem;
+    max-width: 48rem;
+  }
+  .preview-refused ul {
+    margin-top: 1rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .preview-refused code {
+    white-space: pre-wrap;
+  }
+</style>

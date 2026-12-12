@@ -1,0 +1,39 @@
+# Shared gateway middlewares (Traefik file provider). Managed by Ansible:
+# edit here, never on the server. Apps reference them as name@file, for example
+#   traefik.http.routers.<app>.middlewares=security-headers@file,api-ratelimit@file,api-body-limit@file
+# Put security-headers first so rejected requests (413, 429) carry the headers too.
+http:
+  middlewares:
+    # Per client IP. DNS is not proxied through Cloudflare, so the TCP remote
+    # address is the real client. If the proxy is ever enabled, trust
+    # Cloudflare's ranges in the entrypoint's forwardedHeaders first.
+    # IPv6: with Docker's default IPv4-only networks, docker-proxy forwards
+    # IPv6 clients from one internal address, so they would share one limit.
+    # Enable IPv6 in Docker before publishing an AAAA record.
+    api-ratelimit:
+      rateLimit:
+        average: 10
+        period: 1s
+        burst: 50
+
+    # JSON APIs. A route that accepts uploads defines its own limit on its own
+    # router instead of raising this one.
+    api-body-limit:
+      buffering:
+        maxRequestBodyBytes: 1048576
+
+    # The site's /preview/ router (profile/compose.production.yml, ADR 0018) copies these headers without
+    # frameDeny so the dashboard can frame draft previews. Change both together.
+    security-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        # Send HSTS whatever the scheme Traefik sees; plain HTTP never reaches
+        # an app because the web entrypoint redirects everything to HTTPS.
+        forceSTSHeader: true
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: strict-origin-when-cross-origin
+        customResponseHeaders:
+          Server: ""
+          X-Powered-By: ""

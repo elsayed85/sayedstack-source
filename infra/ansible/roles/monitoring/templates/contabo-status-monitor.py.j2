@@ -1,0 +1,140 @@
+{% raw %}#!/usr/bin/env python3
+"""Forward new Contabo status RSS entries to the SayedStack Telegram channel."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import sys
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+
+STATE_DIR = Path("/var/lib/sayedstack-status-monitor")
+LAST_SEEN_FILE = STATE_DIR / "last_seen"
+FAILURES_FILE = STATE_DIR / "failures.json"
+FEED_URL = os.environ.get("STATUS_FEED_URL", "https://contabo-status.com/rss")
+BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
+CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+
+
+def request(url: str, data: bytes | None = None) -> bytes:
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers={"User-Agent": "SayedStack-status-monitor/1.0"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as response:
+        return response.read()
+
+
+def notify(text: str) -> None:
+    payload = urllib.parse.urlencode(
+        {"chat_id": CHAT_ID, "text": text, "disable_web_page_preview": "true"}
+    ).encode()
+    result = json.loads(
+        request(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage", payload)
+    )
+    if not result.get("ok"):
+        raise RuntimeError("Telegram rejected the status notification")
+
+
+def item_value(item: ET.Element, name: str) -> str:
+    element = item.find(name)
+    if element is None:
+        element = item.find(f"{{*}}{name}")
+    return (element.text or "").strip() if element is not None else ""
+
+
+def load_items() -> list[dict[str, str]]:
+    root = ET.fromstring(request(FEED_URL))
+    items: list[dict[str, str]] = []
+    entries = root.findall("./channel/item") or root.findall("{*}entry")
+    for item in entries:
+        link_element = item.find("link")
+        if link_element is None:
+            link_element = item.find("{*}link")
+        link = item_value(item, "link")
+        if link_element is not None:
+            link = link_element.attrib.get("href", link)
+        item_id = item_value(item, "guid") or item_value(item, "id") or link
+        updated = item_value(item, "pubDate") or item_value(item, "updated")
+        items.append(
+            {
+                "id": f"{item_id}|{updated}",
+                "title": item_value(item, "title"),
+                "link": link,
+                "published": updated,
+            }
+        )
+    if not items:
+        raise RuntimeError("Contabo status feed contained no entries")
+    return items
+
+
+def failure_state() -> dict[str, object]:
+    try:
+        return json.loads(FAILURES_FILE.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {"count": 0, "notified": False}
+
+
+def save_failure_state(count: int, notified: bool) -> None:
+    FAILURES_FILE.write_text(json.dumps({"count": count, "notified": notified}))
+
+
+def main() -> int:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    previous_failures = failure_state()
+    try:
+        items = load_items()
+    except Exception as exc:  # The timer retries automatically.
+        count = int(previous_failures.get("count", 0)) + 1
+        notified = bool(previous_failures.get("notified", False))
+        if count >= 3 and not notified:
+            try:
+                notify(
+                    "⚠️ Contabo status monitor could not read the provider feed "
+                    f"for {count} consecutive checks. Error: {exc}"
+                )
+                notified = True
+            except Exception:
+                pass
+        save_failure_state(count, notified)
+        print(f"Contabo status check failed ({count}): {exc}", file=sys.stderr)
+        return 1
+
+    if int(previous_failures.get("count", 0)) >= 3:
+        notify("✅ Contabo status feed monitoring recovered.")
+    save_failure_state(0, False)
+
+    if not LAST_SEEN_FILE.exists():
+        LAST_SEEN_FILE.write_text(items[0]["id"])
+        print("Initialized Contabo status monitor without replaying old incidents.")
+        return 0
+
+    last_seen = LAST_SEEN_FILE.read_text().strip()
+    new_items: list[dict[str, str]] = []
+    for item in items:
+        if item["id"] == last_seen:
+            break
+        new_items.append(item)
+
+    for item in reversed(new_items):
+        message = f"🚨 Contabo status update: {item['title']}"
+        if item["published"]:
+            message += f"\n{item['published']}"
+        if item["link"]:
+            message += f"\n{item['link']}"
+        notify(message)
+
+    LAST_SEEN_FILE.write_text(items[0]["id"])
+    print(f"Processed {len(new_items)} new Contabo status update(s).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+{% endraw %}

@@ -1,0 +1,16 @@
+# Traefik's default certificate: a Let's Encrypt wildcard for the base domain,
+# issued through the Cloudflare DNS challenge.
+#
+# It is served for any hostname no router claims, so a stray subdomain gets a
+# valid certificate and Traefik's plain 404 instead of a browser security
+# warning. App routers on a single-label subdomain are covered by it too, so a
+# new app does not wait on its own certificate.
+tls:
+  stores:
+    default:
+      defaultGeneratedCert:
+        resolver: cloudflare
+        domain:
+          main: "{{ domain_name }}"
+          sans:
+            - "*.{{ domain_name }}"

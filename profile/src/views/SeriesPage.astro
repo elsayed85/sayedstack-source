@@ -1,0 +1,83 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContactCta from '../components/ContactCta.astro';
+import { copy, type Language } from '../i18n';
+import { browseCopy, plural } from '../i18n/browse';
+import { formatDate, formatNumber } from '../lib/blog';
+import { blogPath, seriesIndexPath, type SeriesDetail } from '../lib/content';
+import { productionPageUrl } from '../lib/seo';
+
+type Props = { lang: Language; series: SeriesDetail };
+const { lang, series } = Astro.props;
+const b = browseCopy[lang];
+const pageUrl = productionPageUrl(series.path);
+const structuredData =
+  pageUrl && series.parts.length > 0
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: series.name,
+        itemListOrder: 'https://schema.org/ItemListOrderAscending',
+        itemListElement: series.parts.map((part, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          url: productionPageUrl(part.canonicalPath),
+          name: part.title,
+        })),
+      }
+    : undefined;
+---
+
+<BaseLayout
+  lang={lang}
+  title={series.name}
+  description={series.description || b.series.meta}
+  noindex={series.parts.length === 0}
+  structuredData={structuredData}
+>
+  <section class="page-hero container">
+    <a class="eyebrow" href={seriesIndexPath(lang)}>
+      {b.seriesEyebrow}
+    </a>
+    <h1>
+      <span class="marker">{series.name}</span>
+      <span class="accent-period">.</span>
+    </h1>
+    {series.description && <p>{series.description}</p>}
+  </section>
+  <section class="container section-pad blog-section" aria-label={series.name}>
+    {series.parts.length > 0 ? (
+      <>
+        <p class="filter-count">{plural(lang, b.parts, series.parts.length)}</p>
+        <ol class="series-parts">
+          {series.parts.map((part, index) => (
+            <li>
+              <a href={part.path} hreflang={part.lang}>
+                <span class="series-part-number" aria-hidden="true">
+                  {formatNumber(index + 1, lang)}
+                </span>
+                <span class="series-part-text">
+                  <strong lang={part.lang}>{part.title}</strong>
+                  <span lang={part.lang}>{part.description}</span>
+                  <small>
+                    {formatDate(part.publishedAt, lang)} · {formatNumber(part.readingMinutes, lang)}{' '}
+                    {copy[lang].common.minRead}
+                  </small>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </>
+    ) : (
+      <div class="blog-empty">
+        <h2>{b.emptyTitle}</h2>
+        <p>{b.emptyBody}</p>
+        <a class="text-link" href={blogPath(lang)}>
+          {b.all} <img src="/icons/arrow-right.svg" alt="" width="20" height="20" />
+        </a>
+      </div>
+    )}
+  </section>
+  <ContactCta lang={lang} />
+</BaseLayout>

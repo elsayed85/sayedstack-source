@@ -1,0 +1,16 @@
+---
+import { Icon } from 'astro-icon/components';
+
+type Props = { title: string; open?: boolean };
+const { title, open = false } = Astro.props;
+---
+
+<details class="article-accordion" open={open}>
+  <summary>
+    <span>{title}</span>
+    <Icon name="ph:plus-bold" size={20} aria-hidden="true" />
+  </summary>
+  <div class="article-accordion-content">
+    <slot />
+  </div>
+</details>

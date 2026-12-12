@@ -1,0 +1,27 @@
+---
+import { Icon } from 'astro-icon/components';
+
+type Props = { youtubeId: string; title: string; caption?: string; loadLabel?: string };
+const { youtubeId, title, caption, loadLabel = 'Load video' } = Astro.props;
+if (!/^[A-Za-z0-9_-]{11}$/.test(youtubeId))
+  throw new Error(`VideoEmbed "${title}" needs a valid YouTube video ID.`);
+const url = `https://www.youtube.com/watch?v=${youtubeId}`;
+---
+
+<figure class="article-video" data-video-embed={youtubeId}>
+  <div class="article-video-frame">
+    <button type="button" data-load-video aria-label={`${loadLabel}: ${title}`}>
+      <Icon name="ph:play-fill" size={28} aria-hidden="true" />
+      <span>{loadLabel}</span>
+    </button>
+  </div>
+  <figcaption>
+    <strong>{title}</strong>
+    {caption && <span>{caption}</span>}
+  </figcaption>
+  <noscript>
+    <a href={url} target="_blank" rel="noopener noreferrer">
+      {title}
+    </a>
+  </noscript>
+</figure>

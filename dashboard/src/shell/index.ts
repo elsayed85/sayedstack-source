@@ -1,0 +1,23 @@
+/** The shell's public parts. Modules import only from here (ADR 0016; enforced by test/architecture.test.ts). */
+export type { Config } from './config';
+export { readConfig } from './config';
+export type { Command, CommandContext, DashboardModule, NavEntry } from './module';
+export { requestedScopes, visibleModules } from './module';
+export { ShellProvider, useShell } from './context';
+export type { ApiClient, TokenSource } from './api/client';
+export { createApiClient, unwrap } from './api/client';
+export type { Check, FieldError, ProblemDocument } from './api/problem';
+export { ApiProblem, describeProblem, fieldErrors, networkProblem } from './api/problem';
+export type { Session, SessionStatus } from './auth/session';
+export { createSession } from './auth/session';
+export type { TokenSet, User } from './auth/oauth';
+export { completeSignIn, SignInError } from './auth/oauth';
+export { clearStash, onBeforeSignIn, readStash, stashEdits, takeStash } from './auth/stash';
+export { theme } from './ui/theme';
+export { EmptyState, ErrorState, notifyDone, notifyProblem, ProblemAlert, toProblem } from './ui/states';
+export { PageHeader } from './ui/PageHeader';
+export { Shortcut } from './ui/Shortcut';
+export { isTyping, keyLabel } from './ui/keys';
+export { exactTime, relativeTime } from './ui/relativeTime';
+export { useUnsavedGuard } from './ui/useUnsavedGuard';
+export { Page } from './ui/Page';

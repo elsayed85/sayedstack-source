@@ -1,0 +1,190 @@
+---
+import type { Language } from '../i18n';
+import { askUrl } from '../i18n/ask';
+import { askFormCopy } from '../i18n/ask-form';
+
+type Props = { lang: Language; postId: string };
+const { lang, postId } = Astro.props;
+const c = askFormCopy[lang];
+const apiUrl = import.meta.env.PUBLIC_ASK_API_URL?.trim() || 'https://api.sayedstack.com/ask/v1';
+const siteUrl = askUrl() ?? 'https://ask.sayedstack.com';
+const messages = JSON.stringify({
+  ...c,
+  count: undefined,
+  placeholder: undefined,
+  intro: undefined,
+  publicHelp: undefined,
+  privateHelp: undefined,
+  question: undefined,
+  eyebrow: undefined,
+  title: undefined,
+});
+---
+
+<section class="ask-post" aria-labelledby={`ask-post-${postId}`}>
+  <p class="section-label">{c.eyebrow}</p>
+  <h2 id={`ask-post-${postId}`}>{c.title}</h2>
+  <p class="ask-post-intro">{c.intro}</p>
+  <form
+    method="post"
+    data-ask-post-form
+    data-api-url={apiUrl}
+    data-ask-url={siteUrl}
+    data-post-id={postId}
+    data-messages={messages}
+  >
+    <fieldset class="ask-post-visibility">
+      <legend class="sr-only">{c.title}</legend>
+      <label>
+        <input type="radio" name="visibility" value="public" checked />
+        <span>
+          <strong>{c.public}</strong>
+          <small>{c.publicHelp}</small>
+        </span>
+      </label>
+      <label>
+        <input type="radio" name="visibility" value="private" />
+        <span>
+          <strong>{c.private}</strong>
+          <small>{c.privateHelp}</small>
+        </span>
+      </label>
+    </fieldset>
+    <label class="ask-post-question">
+      <span>{c.question}</span>
+      <textarea
+        name="body"
+        dir="auto"
+        required
+        minlength="2"
+        maxlength="2000"
+        placeholder={c.placeholder}
+      ></textarea>
+    </label>
+    <label class="ask-post-honeypot" aria-hidden="true">
+      Website
+      <input type="url" name="website" tabindex="-1" autocomplete="off" />
+    </label>
+    <div class="ask-post-actions">
+      <output data-ask-count>{c.count.replace('{count}', '0')}</output>
+      <button class="button button-yellow" type="submit" data-ask-submit disabled>
+        {c.submit}
+      </button>
+    </div>
+    <p class="ask-post-error" data-ask-error role="alert" hidden></p>
+  </form>
+  <div class="ask-post-success" data-ask-success hidden tabindex="-1">
+    <h3>{c.success}</h3>
+    <p>{c.keepLink}</p>
+    <p data-ask-next></p>
+    <label class="ask-post-return">
+      <span>{c.returnLink}</span>
+      <input data-ask-return-value readonly type="text" dir="ltr" autocomplete="off" />
+    </label>
+    <div class="ask-post-success-actions">
+      <a class="button button-yellow" data-ask-return-link href="">
+        {c.openThread}
+      </a>
+      <button class="button button-plain" type="button" data-ask-copy>
+        {c.copy}
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { AskProblem, createPostThread, returnLink } from '../lib/ask/client';
+
+  type Messages = {
+    submit: string;
+    sending: string;
+    publicNext: string;
+    privateNext: string;
+    copy: string;
+    copied: string;
+    limited: string;
+    postGone: string;
+    unavailable: string;
+    error: string;
+  };
+
+  const setupAskForms = () => {
+    document
+      .querySelectorAll<HTMLFormElement>('[data-ask-post-form]:not([data-ready])')
+      .forEach((form) => {
+        form.dataset.ready = 'true';
+        const messages = JSON.parse(form.dataset.messages ?? '{}') as Messages;
+        const body = form.elements.namedItem('body') as HTMLTextAreaElement;
+        const counter = form.querySelector<HTMLOutputElement>('[data-ask-count]')!;
+        const submit = form.querySelector<HTMLButtonElement>('[data-ask-submit]')!;
+        const error = form.querySelector<HTMLElement>('[data-ask-error]')!;
+        const success = form.parentElement!.querySelector<HTMLElement>('[data-ask-success]')!;
+        const link = success.querySelector<HTMLAnchorElement>('[data-ask-return-link]')!;
+        const next = success.querySelector<HTMLElement>('[data-ask-next]')!;
+        const copy = success.querySelector<HTMLButtonElement>('[data-ask-copy]')!;
+        const returnValue = success.querySelector<HTMLInputElement>('[data-ask-return-value]')!;
+        const countTemplate = counter.textContent ?? '{count} / 2,000';
+
+        const updateCount = () => {
+          counter.textContent = countTemplate.replace(
+            /^\S+/,
+            body.value.length.toLocaleString(document.documentElement.lang),
+          );
+        };
+        body.addEventListener('input', updateCount);
+        updateCount();
+        submit.disabled = false;
+
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          if (submit.disabled) return;
+          if (!form.reportValidity()) return;
+          error.hidden = true;
+          submit.disabled = true;
+          submit.textContent = messages.sending;
+          const data = new FormData(form);
+          const visibility = data.get('visibility') === 'private' ? 'private' : 'public';
+          try {
+            const created = await createPostThread(fetch, form.dataset.apiUrl!, {
+              postId: form.dataset.postId!,
+              body: String(data.get('body') ?? ''),
+              visibility,
+              website: String(data.get('website') ?? ''),
+            });
+            const url = returnLink(form.dataset.askUrl!, created.returnKey);
+            link.href = url;
+            returnValue.value = url;
+            next.textContent = visibility === 'public' ? messages.publicNext : messages.privateNext;
+            copy.addEventListener('click', async () => {
+              try {
+                await navigator.clipboard.writeText(url);
+                copy.textContent = messages.copied;
+              } catch {
+                returnValue.focus();
+                returnValue.select();
+              }
+            });
+            form.hidden = true;
+            success.hidden = false;
+            success.focus();
+          } catch (caught) {
+            const problem = caught instanceof AskProblem ? caught : undefined;
+            error.textContent =
+              problem?.status === 429
+                ? messages.limited
+                : problem?.type?.endsWith('post-not-found')
+                  ? messages.postGone
+                  : problem?.status === 503
+                    ? messages.unavailable
+                    : messages.error;
+            error.hidden = false;
+            submit.disabled = false;
+            submit.textContent = messages.submit;
+          }
+        });
+      });
+  };
+
+  setupAskForms();
+  document.addEventListener('astro:page-load', setupAskForms);
+</script>

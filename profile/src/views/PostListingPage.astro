@@ -1,0 +1,160 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import InlineText from '../components/InlineText.astro';
+import ContactCta from '../components/ContactCta.astro';
+import BlogCard from '../components/BlogCard.astro';
+import BrowseNav from '../components/BrowseNav.astro';
+import Pagination from '../components/Pagination.astro';
+import SparkIcon from '../components/SparkIcon.astro';
+import { contentLanguage, copy, localPath, type Language } from '../i18n';
+import { browseCopy, fill, plural } from '../i18n/browse';
+import { productionPageUrl } from '../lib/seo';
+import { blogPath, kindPath, type BlogRoute } from '../lib/content';
+import { askEntryUrl } from '../i18n/ask';
+import { askEntryCopy } from '../i18n/ask-entry';
+import '../styles/ask-entry.css';
+
+type Listing = Extract<BlogRoute, { type: 'listing' }>;
+type Props = { lang: Language; route: Listing };
+const { lang, route } = Astro.props;
+const c = copy[lang].blog;
+const ask = askEntryUrl('answers');
+const a = askEntryCopy[lang];
+const b = browseCopy[lang];
+const { posts } = route;
+const path =
+  route.listing === 'kind'
+    ? kindPath(lang, route.kind)
+    : route.listing === 'topic'
+      ? route.topic.path
+      : blogPath(lang);
+const title =
+  route.listing === 'kind'
+    ? b.kinds[route.kind].many
+    : route.listing === 'topic'
+      ? route.topic.name
+      : c.pageTitle;
+const description =
+  route.listing === 'kind'
+    ? b.kinds[route.kind].meta
+    : route.listing === 'topic'
+      ? route.topic.description || c.meta
+      : c.meta;
+// Empty listings stay out of search results. Later pages are indexable, each its own canonical.
+const noindex = posts.length === 0;
+const pageSuffix =
+  route.page > 1 ? ` — ${fill(b.pageOf, { page: route.page, total: route.totalPages })}` : '';
+const listingUrl = productionPageUrl(path);
+const canonicalUrl = route.page > 1 && listingUrl ? `${listingUrl}?page=${route.page}` : undefined;
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${title}${pageSuffix}`}
+  description={description}
+  noindex={noindex}
+  canonicalUrl={canonicalUrl}
+>
+  <section class="page-hero container">
+    {route.listing === 'all' ? (
+      <>
+        <span class="eyebrow">{c.eyebrow}</span>
+        <h1>
+          {c.titleStart} <span class="marker">{c.titleMark}</span>
+          <span class="accent-period">.</span>
+        </h1>
+        <p>
+          <InlineText text={c.intro} lang={lang} />
+        </p>
+      </>
+    ) : (
+      <>
+        <span class="eyebrow">{route.listing === 'topic' ? b.topicEyebrow : c.eyebrow}</span>
+        <h1>
+          <span class="marker">{title}</span>
+          <span class="accent-period">.</span>
+        </h1>
+        <p>{description}</p>
+      </>
+    )}
+  </section>
+  <section class="container section-pad blog-section" aria-label={title}>
+    <BrowseNav lang={lang} current={path} topics={route.topics} series={route.series} />
+    {posts.length > 0 ? (
+      <>
+        <div class="blog-toolbar">
+          <div class="blog-search">
+            <label for="blog-query">{c.searchLabel}</label>
+            <input
+              id="blog-query"
+              type="search"
+              placeholder={c.searchPlaceholder}
+              data-blog-search
+            />
+          </div>
+        </div>
+        <p
+          class="filter-count"
+          data-blog-count
+          data-plural-forms={JSON.stringify(b.posts)}
+          data-locale={contentLanguage(lang)}
+          aria-live="polite"
+        >
+          {plural(lang, b.posts, posts.length)}
+        </p>
+        <div class="blog-grid" data-blog-grid>
+          {posts.map((post, index) => (
+            <div
+              data-blog-item
+              data-title={post.title.toLowerCase()}
+              data-description={post.description.toLowerCase()}
+              data-tags={[...post.tags, ...post.topics.map((topic) => topic.name)]
+                .join('|')
+                .toLowerCase()}
+            >
+              <BlogCard post={post} lang={lang} eager={index < 2} />
+            </div>
+          ))}
+        </div>
+        <div class="blog-no-results" hidden data-blog-no-results>
+          <span aria-hidden="true">⌕</span>
+          <h2>{c.noResultsTitle}</h2>
+          <p>{c.noResultsBody}</p>
+          <button type="button" class="text-link" data-blog-reset>
+            {c.clear} <img src="/icons/arrow-right.svg" alt="" width="20" height="20" />
+          </button>
+        </div>
+        <Pagination lang={lang} path={path} page={route.page} totalPages={route.totalPages} />
+      </>
+    ) : route.listing === 'all' ? (
+      <div class="blog-empty">
+        <div class="empty-icon" aria-hidden="true">
+          <SparkIcon />
+        </div>
+        <span class="eyebrow">{c.emptyLabel}</span>
+        <h2>{c.emptyTitle}</h2>
+        <p>{c.emptyBody}</p>
+        <a class="button button-yellow" href={localPath(lang, '/experience')}>
+          {c.emptyAction} <img src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+        </a>
+      </div>
+    ) : (
+      <div class="blog-empty">
+        <h2>{b.emptyTitle}</h2>
+        <p>{b.emptyBody}</p>
+        <a class="text-link" href={blogPath(lang)}>
+          {b.all} <img src="/icons/arrow-right.svg" alt="" width="20" height="20" />
+        </a>
+      </div>
+    )}
+  </section>
+  {ask && (
+    <div class="container blog-ask-note" data-blog-ask>
+      <span>{a.blogLead}</span>
+      <a class="text-link" href={ask}>
+        {a.blogAction} <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  )}
+  <ContactCta lang={lang} />
+</BaseLayout>

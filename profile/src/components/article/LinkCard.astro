@@ -1,0 +1,48 @@
+---
+import { Icon } from 'astro-icon/components';
+
+type Kind = 'github' | 'linkedin' | 'youtube' | 'website';
+type Props = {
+  kind: Kind;
+  href: string;
+  title: string;
+  description: string;
+  label?: string;
+};
+
+const { kind, href, title, description, label } = Astro.props;
+const url = new URL(href);
+const hosts: Record<Exclude<Kind, 'website'>, string[]> = {
+  github: ['github.com'],
+  linkedin: ['linkedin.com', 'www.linkedin.com'],
+  youtube: ['youtube.com', 'www.youtube.com', 'youtu.be'],
+};
+if (url.protocol !== 'https:' || (kind !== 'website' && !hosts[kind].includes(url.hostname))) {
+  throw new Error(`LinkCard "${title}" needs an HTTPS ${kind} URL.`);
+}
+const icons = {
+  github: 'simple-icons:github',
+  linkedin: 'simple-icons:linkedin',
+  youtube: 'simple-icons:youtube',
+  website: 'ph:globe-bold',
+} as const;
+const names = { github: 'GitHub', linkedin: 'LinkedIn', youtube: 'YouTube', website: url.hostname };
+---
+
+<a
+  class:list={['article-link-card', `article-link-card--${kind}`]}
+  href={url.href}
+  target="_blank"
+  rel="noopener noreferrer"
+>
+  <span class="article-link-card-icon">
+    <Icon name={icons[kind]} size={25} aria-hidden="true" />
+  </span>
+  <span class="article-link-card-copy">
+    <small>{label ?? names[kind]}</small>
+    <strong>{title}</strong>
+    <span>{description}</span>
+    <em>{url.hostname}</em>
+  </span>
+  <Icon name="ph:arrow-up-right-bold" size={20} aria-hidden="true" />
+</a>

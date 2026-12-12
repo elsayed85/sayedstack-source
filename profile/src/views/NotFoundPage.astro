@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SparkIcon from '../components/SparkIcon.astro';
+import { copy, localPath, type Language } from '../i18n';
+type Props = { lang: Language };
+const { lang } = Astro.props;
+const c = copy[lang].notFound;
+---
+
+<BaseLayout lang={lang} title={c.title} description={c.body} noindex>
+  <section class="not-found container">
+    <span class="eyebrow">404 / {c.eyebrow}</span>
+    <h1>
+      {c.headingStart} <span class="marker">{c.headingMark}</span>
+      <span class="accent-period">.</span>
+    </h1>
+    <p>{c.body}</p>
+    <a class="button button-yellow" href={localPath(lang)}>
+      {c.action} <img src="/icons/arrow-right.svg" alt="" width="20" height="20" />
+    </a>
+    <span class="not-found-star" aria-hidden="true">
+      <SparkIcon />
+    </span>
+  </section>
+</BaseLayout>

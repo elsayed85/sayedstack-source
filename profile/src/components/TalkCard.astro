@@ -1,0 +1,89 @@
+---
+import { Icon } from 'astro-icon/components';
+import { copy, type Language } from '../i18n';
+import { contentLanguage, htmlLanguage } from '../i18n/routing';
+import type { Talk } from '../data/talks';
+
+type Props = { talk: Talk; lang: Language };
+const { talk, lang } = Astro.props;
+const c = copy[lang].home;
+const locale = htmlLanguage(lang);
+if (!/^[A-Za-z0-9_-]{11}$/.test(talk.youtubeId))
+  throw new Error(`Talk "${talk.title}" needs a valid YouTube video ID.`);
+const watchUrl = `https://www.youtube.com/watch?v=${talk.youtubeId}`;
+const date = new Date(`${talk.date}T12:00:00Z`).toLocaleDateString(locale, {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const runtime = new Intl.NumberFormat(locale, {
+  style: 'unit',
+  unit: 'minute',
+  unitDisplay: 'short',
+}).format(talk.minutes);
+---
+
+<article class="talk-card" data-reveal>
+  <div class="talk-video" data-talk-video={talk.youtubeId}>
+    <button type="button" class="talk-poster" aria-label={`${c.talkPlay}: ${talk.title}`}>
+      <img src={talk.poster} alt="" width="1280" height="720" loading="lazy" decoding="async" />
+      <span class="talk-play">
+        <Icon name="ph:play-fill" size={24} aria-hidden="true" />
+        {c.talkPlay}
+      </span>
+      <span class="talk-runtime">{runtime}</span>
+    </button>
+  </div>
+  <div class="talk-content">
+    <span class="eyebrow">
+      {talk.meta[contentLanguage(lang)]} · {date}
+    </span>
+    <h3 data-talk-title lang="en">
+      {talk.title}
+    </h3>
+    <p class="talk-host">
+      {c.talkGuestOn}{' '}
+      <a href={talk.host.href} target="_blank" rel="noopener noreferrer">
+        <bdi>{talk.host.name}</bdi>
+      </a>
+      {' · '}
+      <bdi dir="ltr">{talk.host.show}</bdi>
+    </p>
+    <p>{talk.summary[contentLanguage(lang)]}</p>
+    <ul class="tag-list" aria-label={copy[lang].common.areas}>
+      {talk.topics.map((topic) => (
+        <li>{topic}</li>
+      ))}
+    </ul>
+    <div class="talk-actions">
+      <a class="text-link" href={watchUrl} target="_blank" rel="noopener noreferrer">
+        {c.talkWatch}
+        <img src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+      </a>
+      {talk.code && (
+        <a class="text-link" href={talk.code} target="_blank" rel="noopener noreferrer">
+          {c.talkCode}
+          <img src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+        </a>
+      )}
+    </div>
+  </div>
+</article>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-talk-video]').forEach((frame) => {
+    frame.querySelector('button')?.addEventListener('click', () => {
+      const id = frame.dataset.talkVideo;
+      if (!id) return;
+      const iframe = document.createElement('iframe');
+      iframe.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`;
+      iframe.title =
+        frame.closest('.talk-card')?.querySelector('[data-talk-title]')?.textContent ?? 'Video';
+      iframe.allow =
+        'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.replaceChildren(iframe);
+    });
+  });
+</script>

@@ -1,0 +1,48 @@
+# Local development: PostgreSQL 17 and the service built from this checkout.
+#   cp .env.example .env   # add your local GitHub OAuth app's ID and secret
+#   make keygen            # writes secrets/signing-key.pem
+#   docker compose up --build
+name: sayedstack-auth-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: app_auth
+      POSTGRES_USER: auth
+      POSTGRES_PASSWORD: auth
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth -d app_auth"]
+      interval: 2s
+      retries: 20
+
+  migrate:
+    build: .
+    command: ["migrate", "up"]
+    environment:
+      DATABASE_URL: postgres://auth:auth@postgres:5432/app_auth?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  auth:
+    build: .
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://auth:auth@postgres:5432/app_auth?sslmode=disable
+      AUTH_ISSUER: http://localhost:8080
+      COOKIE_SECURE: "false"
+      CLIENTS_FILE: /app/config/clients.development.json
+      SIGNING_KEY_FILE: /run/secrets/auth/signing-key.pem
+      LOG_LEVEL: debug
+    volumes:
+      - ./secrets:/run/secrets/auth:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully

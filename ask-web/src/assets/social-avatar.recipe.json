@@ -1,0 +1,30 @@
+{
+  "name": "social-ask-v1",
+  "request": "curious",
+  "preset": "curious",
+  "presetDescription": "Curious or exploring an idea",
+  "identity": {
+    "skintone": 1,
+    "nose": 69
+  },
+  "traits": {
+    "skintone": 1,
+    "nose": 69,
+    "hair": 300,
+    "mouth": 89,
+    "eyewear": 3,
+    "eyes": 24,
+    "accessory": 3,
+    "brows": 23,
+    "overlay": []
+  },
+  "safety": {
+    "masculinePresenting": true,
+    "religiousOrCulturalSymbols": false,
+    "feminineCodedTraits": false
+  },
+  "outputs": {
+    "png": "../profile/public/images/elsayed-avatar.jpg",
+    "svg": null
+  }
+}

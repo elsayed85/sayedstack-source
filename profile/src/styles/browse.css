@@ -1,0 +1,370 @@
+/* Blog browsing: kinds, topics and series navigation, term indexes, series parts and pagination. */
+
+.browse-nav {
+  display: grid;
+  gap: 22px;
+  margin-bottom: 38px;
+  padding-bottom: 30px;
+  border-bottom: 1px solid var(--line);
+}
+.browse-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.browse-links a {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 700;
+  transition:
+    background-color 220ms var(--curve),
+    color 220ms var(--curve),
+    transform 240ms var(--curve);
+}
+.browse-links a:hover {
+  transform: translateY(-2px);
+  background: var(--hover-surface);
+}
+.browse-links a[aria-current='page'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.browse-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 40px;
+}
+.browse-terms > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.browse-terms-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--ink);
+}
+.browse-terms-title:hover {
+  color: var(--accent-text);
+}
+
+/* Tag chips that link somewhere (topics on posts and in the browse bar). */
+.tag-list li:has(> a) {
+  padding: 0;
+}
+.tag-list li > a {
+  display: block;
+  padding: 5px 9px;
+  border-radius: 3px;
+  transition:
+    background-color 220ms var(--curve),
+    color 220ms var(--curve);
+}
+.tag-list li > a:hover {
+  background: var(--hover-surface);
+}
+.tag-list li > a[aria-current='page'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+/* Topics and series indexes. */
+.term-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.term-card {
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  box-shadow: 5px 5px 0 var(--shadow-ink);
+  transition:
+    transform 240ms var(--curve),
+    box-shadow 240ms var(--curve);
+}
+.term-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--shadow-ink);
+}
+.term-card a {
+  display: block;
+  height: 100%;
+  padding: 24px;
+}
+.term-card .eyebrow {
+  color: var(--accent-text);
+}
+.term-card h2 {
+  margin: 14px 0 8px;
+  font-size: 26px;
+  line-height: 1.2;
+}
+.term-card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* A series' ordered parts. */
+.series-parts {
+  display: grid;
+  gap: 16px;
+  max-width: 860px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.series-parts a {
+  display: flex;
+  gap: 20px;
+  padding: 22px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--shadow-ink);
+  transition:
+    transform 240ms var(--curve),
+    box-shadow 240ms var(--curve);
+}
+.series-parts a:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--shadow-ink);
+}
+.series-part-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--action-text);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+}
+.series-part-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.series-part-text strong {
+  font-size: 22px;
+  line-height: 1.25;
+}
+.series-part-text span {
+  color: var(--muted);
+}
+.series-part-text small {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* Post header extras. */
+.article-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.kind-badge {
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--action);
+  color: var(--action-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.kind-badge:hover {
+  background: var(--action-hover);
+}
+.article-header .series-badge {
+  margin: 16px 0 0;
+  font-size: 15px;
+}
+.series-badge a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--yellow);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+.series-badge a:hover {
+  color: var(--accent-text);
+}
+.post-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin: 24px 0 0;
+  padding: 18px 20px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.post-details dt {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.post-details dd {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+.post-details-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Previous and next part, under a post that belongs to a series. */
+.series-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 850px;
+  margin-top: 56px;
+}
+.series-nav a {
+  display: grid;
+  gap: 4px;
+  padding: 18px 20px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--shadow-ink);
+  transition:
+    transform 240ms var(--curve),
+    box-shadow 240ms var(--curve);
+}
+.series-nav a:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--shadow-ink);
+}
+.series-nav a[rel='next'] {
+  grid-column: 2;
+  text-align: end;
+}
+.series-nav small {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.series-nav strong {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+/* Cursor pagination under a listing. */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 40px;
+}
+.pagination [rel='prev'] {
+  margin-inline-end: auto;
+}
+.pagination [rel='next'] {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 650px) {
+  .browse-nav {
+    margin-bottom: 28px;
+    padding-bottom: 22px;
+  }
+  .browse-links {
+    flex-wrap: nowrap;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    padding-bottom: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .browse-links li {
+    flex: none;
+  }
+  .series-parts a {
+    gap: 14px;
+    padding: 18px;
+  }
+  .series-part-number {
+    width: 38px;
+    height: 38px;
+    font-size: 15px;
+  }
+  .series-part-text strong {
+    font-size: 19px;
+  }
+  .series-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .series-nav a[rel='next'] {
+    grid-column: 1;
+  }
+  .series-nav > span:empty {
+    display: none;
+  }
+}
+
+/* Posts shown in English because the reader's language has no version (ADR 0015). */
+.post-language-badge {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.post-language-badge + h3 {
+  margin-top: 10px;
+}
+.fallback-notice {
+  max-width: 850px;
+  margin: -20px 0 32px;
+  padding: 12px 16px;
+  border-inline-start: 4px solid var(--yellow);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 15px;
+}
+.pagination-status {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}

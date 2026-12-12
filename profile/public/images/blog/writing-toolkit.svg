@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Branded technical illustration">
+  <defs><pattern id="dots" width="23" height="23" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#c8beb1"/></pattern></defs>
+  <rect width="1200" height="675" fill="#f8f5ef"/>
+  <rect width="1200" height="675" fill="url(#dots)" opacity=".6"/>
+  <rect x="89" y="103" width="1020" height="488" rx="17" fill="#24211f"/>
+  <rect x="77" y="91" width="1020" height="488" rx="17" fill="#fffdf8" stroke="#24211f" stroke-width="5"/>
+  <rect x="77" y="91" width="1020" height="72" rx="17" fill="#f6d36e" stroke="#24211f" stroke-width="5"/>
+  <path d="M77 163h1020" stroke="#24211f" stroke-width="5"/>
+  <circle cx="122" cy="126" r="10" fill="#f3ac94" stroke="#24211f" stroke-width="3"/>
+  <circle cx="157" cy="126" r="10" fill="#c9e9dc" stroke="#24211f" stroke-width="3"/>
+  <circle cx="192" cy="126" r="10" fill="#ded6f3" stroke="#24211f" stroke-width="3"/>
+  
+    <rect x="147" y="203" width="266" height="307" rx="13" fill="#c9e9dc" stroke="#24211f" stroke-width="5"/>
+    <rect x="183" y="246" width="179" height="16" rx="8" fill="#24211f"/>
+    <path d="M183 294h190M183 326h161M183 358h185M183 390h147M183 422h178" stroke="#24211f" stroke-width="10" stroke-linecap="round" opacity=".65"/>
+    <rect x="443" y="203" width="314" height="307" rx="13" fill="#24211f"/>
+    <path d="M481 254h107M481 292h193M481 330h151M481 368h213M481 406h116M481 444h171" stroke="#f8f5ef" stroke-width="12" stroke-linecap="round" opacity=".88"/>
+    <path d="M481 254h74M481 330h65M481 406h58" stroke="#f3ac94" stroke-width="12" stroke-linecap="round"/>
+    <rect x="787" y="203" width="266" height="307" rx="13" fill="#ded6f3" stroke="#24211f" stroke-width="5"/>
+    <path d="M821 464h198M821 464V257" fill="none" stroke="#24211f" stroke-width="5"/>
+    <rect x="846" y="373" width="35" height="91" rx="3" fill="#f3ac94" stroke="#24211f" stroke-width="3"/>
+    <rect x="912" y="327" width="35" height="137" rx="3" fill="#f6d36e" stroke="#24211f" stroke-width="3"/>
+    <rect x="978" y="278" width="35" height="186" rx="3" fill="#c9e9dc" stroke="#24211f" stroke-width="3"/>
+  </svg>

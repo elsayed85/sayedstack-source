@@ -1,0 +1,33 @@
+---
+import HomePage from '../views/HomePage.astro';
+import { loadHome } from '../lib/ask/server';
+import { ApiProblem } from '../lib/ask/client';
+import { uuid } from '../lib/config';
+const path = (Astro.params.path ?? '').replace(/\/$/, '');
+const valid = path === '' || path === 'work' || /^topics\/[a-z0-9-]{1,60}$/.test(path);
+let data;
+let status = valid ? 200 : 404;
+if (valid) {
+  try {
+    data = await loadHome(Astro.url, path.startsWith('topics/') ? path.slice(7) : undefined);
+  } catch (e) {
+    status = e instanceof ApiProblem && e.status === 404 ? 404 : 503;
+  }
+}
+Astro.response.status = status;
+if (status === 503) Astro.response.headers.set('Retry-After', '30');
+const follows = Astro.url.searchParams.get('followup');
+---
+
+<HomePage
+  data={data}
+  status={status}
+  mode={
+    path === 'work'
+      ? 'work'
+      : Astro.url.searchParams.get('mode') === 'private'
+        ? 'private'
+        : 'public'
+  }
+  followsId={follows && uuid(follows) ? follows : undefined}
+/>

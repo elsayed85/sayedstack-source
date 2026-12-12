@@ -1,0 +1,16 @@
+{
+  "fonts": {
+    "sans": "'Space Grotesk Variable', 'Space Grotesk', sans-serif",
+    "mono": "'JetBrains Mono Variable', ui-monospace, monospace"
+  },
+  "assets": {
+    "portrait": "/images/elsayed-avatar-cutout.png",
+    "logo": "/brand/sayed-avatar.svg",
+    "socialPreview": "/brand/elsayed-abdulrahman-social-card-v2.png",
+    "socialPreviewAlt": "Build AI systems. Think like a backend engineer. Architecture, code and lessons from Elsayed Abdulrahman’s work."
+  },
+  "covers": [
+    { "slug": "writing-toolkit", "motif": "editor", "accent": "yellow" },
+    { "slug": "agent-boundaries", "motif": "boundary", "accent": "mint" }
+  ]
+}

@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.astro/
+playwright-report/
+test-results/
+.DS_Store
+.env
+.env.*
+!.env.example
+.avatar-tools/
+
+# Local GitHub account maintenance reports (not part of the portfolio)
+github-forks-review.md
+github-*-plan.json
+scripts/make-github-repos-private.sh
+refs/
+
+# Private learning plans (not part of the portfolio)
+plans/

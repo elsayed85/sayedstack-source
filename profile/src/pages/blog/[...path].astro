@@ -1,0 +1,14 @@
+---
+// Rendered on each request from the Content API (ADR 0013); see src/lib/content/routes.ts for the paths.
+import BlogView from '../../views/BlogView.astro';
+import { resolveBlogPage } from '../../lib/content/page';
+
+export const prerender = false;
+
+const page = await resolveBlogPage('en', Astro.params.path, Astro.url);
+if (page instanceof Response) return page;
+if (page.route.type === 'postGone') Astro.response.status = 404;
+Astro.response.headers.set('Cache-Control', 'no-cache');
+---
+
+<BlogView lang="en" {...page} />

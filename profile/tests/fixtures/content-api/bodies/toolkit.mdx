@@ -1,0 +1,211 @@
+> This page is only a local preview. Replace example data and copy before publishing a real post.
+
+<KeyTakeaways
+  title="What this preview covers"
+  items={[
+    'A clear summary helps readers decide whether to continue.',
+    'Diagrams, code, and data should explain the same idea from different angles.',
+    'Every interactive block still has a readable fallback.',
+  ]}
+/>
+
+## Explain the idea
+
+The article body supports ordinary Markdown and reusable blocks. The contents list is generated from these headings, and the reading line follows your progress.
+
+<Callout tone="tip" title="Make the takeaway obvious">
+  Lead with the decision or lesson, then show the evidence that supports it.
+</Callout>
+
+<DefinitionList
+  title="Terms used in this example"
+  entries={[
+    { term: 'Tool boundary', definition: 'A rule that limits which actions an agent may take.' },
+    {
+      term: 'Evaluation trace',
+      definition: 'A record of the decisions and tool calls made during a run.',
+    },
+  ]}
+/>
+
+### Show the implementation
+
+Code blocks have a copy button, a filename, and line highlights. They work in Markdown and MDX.
+
+```ts title="agent-boundary.ts" {2} ins={5}
+type ToolCall = { name: string; args: unknown };
+const allowedTools = new Set(['search', 'retrieve']);
+
+function canExecute(call: ToolCall) {
+  return allowedTools.has(call.name);
+}
+```
+
+<CodeTabs
+  id="request-formats"
+  label="Request examples"
+  snippets={[
+    {
+      label: 'TypeScript',
+      language: 'ts',
+      filename: 'request.ts',
+      code: `const task = { goal: 'Find the answer', tools: ['search'] };`,
+    },
+    {
+      label: 'JSON',
+      language: 'json',
+      filename: 'request.json',
+      code: `{ "goal": "Find the answer", "tools": ["search"] }`,
+    },
+  ]}
+/>
+
+## Explain a process
+
+<Steps
+  items={[
+    {
+      title: 'Define the task',
+      description: 'Describe the useful outcome and the real constraints.',
+    },
+    {
+      title: 'Instrument the workflow',
+      description: 'Capture decisions, tool calls, and outcomes.',
+    },
+    { title: 'Review failures', description: 'Turn recurring failure patterns into changes.' },
+  ]}
+/>
+
+## Compare choices
+
+<Comparison
+  caption="Example evaluation approaches"
+  columns={['Approach', 'Useful for', 'Limitation']}
+  rows={[
+    ['Golden set', 'Known scenarios', 'Needs regular refresh'],
+    ['Human review', 'Nuanced quality', 'Time intensive'],
+    ['Production traces', 'Real usage patterns', 'Requires careful sampling'],
+  ]}
+/>
+
+<MetricGrid
+  items={[
+    { value: '61%', label: 'Illustrative baseline', note: 'Sample data only' },
+    { value: '86%', label: 'Illustrative iteration', note: 'Sample data only' },
+  ]}
+/>
+
+## Visualize results
+
+<MermaidDiagram
+  title="Example review path"
+  caption="A small workflow diagram written in Mermaid syntax."
+  definition={`flowchart LR
+    A[Agent proposes action] --> B{Review needed?}
+    B -->|Yes| C[Human check]
+    B -->|No| D[Execute]
+    C --> D`}
+/>
+
+<Chart
+  title="Illustrative evaluation results"
+  description="Sample percentages used only to preview the chart component."
+  labels={['Baseline', 'Iteration 1', 'Iteration 2']}
+  series={[{ label: 'Pass rate (%)', data: [61, 74, 86] }]}
+  dataLabel="View sample data"
+/>
+
+The chart includes a data table for readers who need the exact values. Replace these numbers with real measurements before publishing.
+
+<Figure
+  src="/images/blog/writing-toolkit.svg"
+  alt="Three illustrated cards representing prose, code, and a chart"
+  caption="Images can open in a larger view without leaving the article."
+/>
+
+<Equation
+  latex={String.raw`\text{pass rate} = \frac{\text{passed cases}}{\text{reviewed cases}}`}
+  caption="A display equation rendered at build time."
+/>
+
+Inline notation works too: <InlineMath latex={String.raw`n \geq 1`} />.
+
+<PullQuote
+  quote="A useful article shows the decision, the evidence, and the tradeoff."
+  attribution="Writing guideline for this preview"
+/>
+
+<Accordion title="What belongs in an appendix?">
+  Put long setup details, edge cases, and secondary explanations here. Readers can open them when
+  needed.
+</Accordion>
+
+## Use icons sparingly
+
+<IconCard
+  icon="simple-icons:openai"
+  title="Model providers"
+  description="Use the icon library for recognisable tools, and add the explanation in text."
+  tone="lilac"
+/>
+
+<IconCard
+  icon="ph:graph-bold"
+  title="Evaluation signals"
+  description="Phosphor icons work well for concepts and process steps."
+  tone="mint"
+/>
+
+## Add media when it helps
+
+<VideoEmbed
+  youtubeId="naQsFiNxhf4"
+  title="Getting started with Astro"
+  caption="A video preview loads from YouTube only after the reader chooses to play it."
+/>
+
+## Link to the source
+
+<LinkCard
+  kind="github"
+  href="https://github.com/openai/openai-agents-python"
+  title="OpenAI Agents SDK"
+  description="Explore a public repository with agent examples and implementation details."
+/>
+
+<LinkCard
+  kind="linkedin"
+  href="https://www.linkedin.com/in/elsayed85/"
+  title="Connect with Sayed on LinkedIn"
+  description="A clear, styled link to a professional profile or a specific post."
+/>
+
+<LinkCard
+  kind="youtube"
+  href="https://www.youtube.com/@astrodotbuild"
+  title="Astro on YouTube"
+  description="A styled channel link for a useful video series."
+/>
+
+<LinkCard
+  kind="website"
+  href="https://docs.astro.build/"
+  title="Astro documentation"
+  description="A styled link to a website that supports the article."
+/>
+
+<Sources
+  title="Further reading"
+  items={[
+    {
+      title: 'Astro MDX guide',
+      url: 'https://docs.astro.build/en/guides/integrations-guide/mdx/',
+      note: 'How imported components work in MDX.',
+    },
+    {
+      title: 'Chart.js accessibility',
+      url: 'https://www.chartjs.org/docs/latest/general/accessibility.html',
+      note: 'Why the chart includes a data table.',
+    },
+  ]}
+/>

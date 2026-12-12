@@ -1,0 +1,136 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Avatar from './Avatar.astro';
+import Icon from './Icon.astro';
+const { id } = Astro.props;
+---
+
+<BaseLayout title="Your conversation" noindex>
+  <main id="main" class="conversation-page" data-thread-page data-thread-id={id}>
+    <a class="back-link" href="/my">
+      <Icon name="back" />
+      My threads
+    </a>
+    <div class="conversation-layout">
+      <aside class="thread-sidebar">
+        <p class="eyebrow">YOUR SPACE ON ASK</p>
+        <a class="thread-nav active" href="/my">
+          <Icon name="lock" />
+          <span>
+            Your threads<small>A space to come back to</small>
+          </span>
+        </a>
+        <a class="thread-nav" href="/?mode=private#question">
+          <Icon name="chat" />
+          Start another thread <Icon />
+        </a>
+        <div class="link-reminder" data-return-reminder>
+          <span class="small-spark" aria-hidden="true">
+            <Icon name="spark" />
+          </span>
+          <h2>
+            A little link.
+            <br />
+            Your way back.
+          </h2>
+          <p>
+            Without an account, your secret return link is the only way to reopen this conversation.
+          </p>
+          <button class="text-link" data-copy-thread>
+            <Icon name="copy" />
+            Copy return link
+          </button>
+          <input
+            class="return-fallback"
+            aria-label="Your return link"
+            readonly
+            data-return-fallback
+            hidden
+          />
+        </div>
+        <p class="sidebar-footnote">
+          Already have an account?
+          <br />
+          <button class="text-button" data-sign-in>
+            Sign in to keep threads together <Icon />
+          </button>
+        </p>
+      </aside>
+      <section class="thread-panel" aria-label="Your thread">
+        <header class="thread-header">
+          <span class="thread-avatar">
+            <Avatar />
+          </span>
+          <div>
+            <h1 data-thread-title>
+              A conversation with Sayed<span class="period">.</span>
+            </h1>
+            <p data-thread-visibility>
+              <Icon name="lock" />
+              Your thread is loading.
+            </p>
+          </div>
+          <button class="icon-button thread-copy" data-copy-thread aria-label="Copy return link">
+            <Icon name="copy" />
+          </button>
+        </header>
+        <div class="thread-status">
+          <span class="status-point"></span>
+          <span data-thread-status role="status">
+            Loading your thread…
+          </span>
+        </div>
+        <div class="thread-extra" data-thread-context hidden></div>
+        <p class="form-error thread-info" data-thread-error role="alert" hidden></p>
+        <div class="messages" data-messages aria-live="polite"></div>
+        <form class="reply-composer" data-reply-form method="post" hidden>
+          <label class="sr-only" for="reply">
+            Your reply
+          </label>
+          <textarea
+            id="reply"
+            name="reply"
+            dir="auto"
+            placeholder="Pick up the conversation…"
+            maxlength="4000"
+            required
+          ></textarea>
+          <div class="reply-bottom">
+            <span>Asynchronous, so there’s no need to stay here.</span>
+            <button class="button button-yellow button-small" data-reply-submit>
+              Send reply <Icon />
+            </button>
+          </div>
+        </form>
+        <form class="thread-edit" data-edit-form method="post" hidden>
+          <label for="edit-question">Edit your pending question</label>
+          <textarea id="edit-question" maxlength="2000" dir="auto" required></textarea>
+          <button class="button button-plain button-small">Save question</button>
+        </form>
+        <p class="thread-info" data-question-note hidden>
+          You can edit this question while it is pending. Once reviewed, come back here to read
+          Sayed’s answer.
+        </p>
+        <div class="thread-toolbar">
+          <button class="text-button" data-claim hidden>
+            Keep this thread in my account
+          </button>
+          <button class="text-button" data-delete hidden>
+            Delete this thread
+          </button>
+          <button class="text-button" data-retry hidden>
+            Try again
+          </button>
+          <button class="text-button" data-thread-sign-in hidden>
+            Sign in to open your thread
+          </button>
+        </div>
+        <p class="thread-bottom" data-thread-bottom>
+          <Icon name="lock" />
+          Your link is private. Share it only if you want someone to read this thread.
+        </p>
+      </section>
+    </div>
+  </main>
+  <script src="../scripts/thread.ts"></script>
+</BaseLayout>

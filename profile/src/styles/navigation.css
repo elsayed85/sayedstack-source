@@ -1,0 +1,386 @@
+/* Navigation */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 2px solid var(--ink);
+  /* Opaque on purpose: Safari 26 on iOS tints its top bar from a solid sticky header and
+     ignores theme-color, so a see-through header lets the page show above it. */
+  background-color: var(--nav-surface);
+}
+.nav-shell {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-height: 76px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+}
+.brand-avatar {
+  /* Public controls: duration, eye travel, and a CSS-only pause switch. */
+  --logo-idle-duration: 6.4s;
+  --logo-glance-distance: 13px;
+  --logo-motion-state: running;
+  width: 54px;
+  height: 54px;
+  padding: 1px;
+  overflow: hidden;
+  display: block;
+  background: var(--avatar-bg);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 3px 3px 0 var(--shadow-ink);
+  transform: rotate(-3deg);
+  transition:
+    transform 420ms var(--curve),
+    box-shadow 420ms var(--curve),
+    background-color 420ms var(--curve);
+  isolation: isolate;
+}
+.brand:hover .brand-avatar,
+.brand:focus-visible .brand-avatar {
+  transform: translateY(-2px) rotate(2deg) scale(1.055);
+  box-shadow: 4px 5px 0 var(--shadow-ink);
+}
+.brand-avatar-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.brand-avatar-mark .avatar-ink {
+  fill: var(--ink);
+}
+.brand-avatar-mark .avatar-paper {
+  fill: var(--surface);
+}
+.brand-avatar-character {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: brand-avatar-breathe var(--logo-idle-duration) ease-in-out infinite;
+  transition: transform 420ms var(--curve);
+}
+.brand-avatar-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: brand-avatar-glance calc(var(--logo-idle-duration) * 1.35) ease-in-out infinite;
+  transition: transform 340ms var(--curve);
+}
+.brand-avatar-pencil {
+  transform-box: fill-box;
+  transform-origin: 82% 37%;
+  animation: brand-avatar-pencil var(--logo-idle-duration) ease-in-out infinite;
+}
+.brand-avatar-glint {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 28;
+  stroke-linecap: round;
+  opacity: 0;
+  transform: translateX(-210px);
+  animation: brand-avatar-glint calc(var(--logo-idle-duration) * 1.55) ease-in-out infinite;
+}
+.brand-avatar-signal {
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 15;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: brand-avatar-signal calc(var(--logo-idle-duration) * 0.78) ease-out infinite;
+}
+.brand-avatar-signal circle {
+  fill: var(--accent-text);
+  stroke: none;
+}
+.brand-avatar-character,
+.brand-avatar-eyes,
+.brand-avatar-pencil,
+.brand-avatar-glint,
+.brand-avatar-signal {
+  animation-play-state: var(--logo-motion-state);
+}
+.brand:hover .brand-avatar-character,
+.brand:focus-visible .brand-avatar-character {
+  animation-play-state: paused;
+  transform: translateY(-7px) rotate(1.5deg) scale(1.025);
+}
+.brand:hover .brand-avatar-eyes,
+.brand:focus-visible .brand-avatar-eyes {
+  animation: none;
+  transform: translateX(var(--logo-glance-distance));
+}
+.brand:hover .brand-avatar-pencil,
+.brand:focus-visible .brand-avatar-pencil {
+  animation: brand-avatar-pencil-hover 620ms var(--curve) both;
+}
+.brand:hover .brand-avatar-glint,
+.brand:focus-visible .brand-avatar-glint {
+  animation: brand-avatar-glint-hover 720ms 80ms ease-out both;
+}
+.brand:hover .brand-avatar-signal,
+.brand:focus-visible .brand-avatar-signal {
+  animation-duration: 900ms;
+}
+@keyframes brand-avatar-breathe {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  48% {
+    transform: translateY(-3px) rotate(-0.45deg) scale(1.008);
+  }
+  56% {
+    transform: translateY(-2px) rotate(0.35deg) scale(1.006);
+  }
+}
+@keyframes brand-avatar-glance {
+  0%,
+  57%,
+  100% {
+    transform: translateX(0);
+  }
+  64%,
+  72% {
+    transform: translateX(var(--logo-glance-distance));
+  }
+  78%,
+  84% {
+    transform: translateX(-5px);
+  }
+}
+@keyframes brand-avatar-pencil {
+  0%,
+  68%,
+  100% {
+    transform: rotate(0deg);
+  }
+  73% {
+    transform: rotate(1.8deg);
+  }
+  78% {
+    transform: rotate(-1.2deg);
+  }
+}
+@keyframes brand-avatar-pencil-hover {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(4deg) translateY(-3px);
+  }
+  70% {
+    transform: rotate(-2deg) translateY(1px);
+  }
+}
+@keyframes brand-avatar-glint {
+  0%,
+  72%,
+  100% {
+    opacity: 0;
+    transform: translateX(-210px);
+  }
+  76% {
+    opacity: 0.65;
+  }
+  84% {
+    opacity: 0;
+    transform: translateX(350px);
+  }
+}
+@keyframes brand-avatar-glint-hover {
+  0% {
+    opacity: 0;
+    transform: translateX(-240px);
+  }
+  32% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(370px);
+  }
+}
+@keyframes brand-avatar-signal {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  18%,
+  38% {
+    opacity: 0.8;
+  }
+  62%,
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+.brand-copy {
+  display: flex;
+  min-height: 54px;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.1;
+  transform: translateY(2px);
+}
+.brand-copy strong {
+  font-size: 18px;
+  letter-spacing: -0.04em;
+}
+.brand-copy small {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.desktop-nav {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  margin-left: auto;
+}
+.desktop-nav a {
+  padding: 9px 11px;
+  border-radius: 6px;
+  color: var(--nav-text);
+  font-weight: 700;
+  font-size: 14px;
+  transition:
+    background-color 300ms var(--curve),
+    transform 220ms var(--curve),
+    color 220ms var(--curve);
+}
+.desktop-nav a:hover {
+  background: var(--hover-surface);
+  color: var(--ink);
+  transform: translateY(-2px);
+}
+.desktop-nav a[aria-current='page'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.panel-languages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.language-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.panel-languages > .language-choice > a {
+  min-width: 36px;
+  padding: 7px;
+  border-radius: 4px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  transition:
+    color 300ms var(--curve),
+    background-color 300ms var(--curve);
+}
+.panel-languages > .language-choice > a:hover {
+  background: var(--hover-surface);
+  color: var(--ink);
+}
+.panel-languages > .language-choice > a[aria-current='true'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.arabic-variants summary {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 26px;
+  border-radius: 4px;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.arabic-variants summary::-webkit-details-marker {
+  display: none;
+}
+.arabic-variants summary:hover,
+.arabic-variants[open] summary {
+  background: var(--hover-surface);
+  color: var(--ink);
+}
+.arabic-variants summary svg {
+  width: 13px;
+  height: 13px;
+  transition: transform 200ms var(--curve);
+}
+.arabic-variants[open] summary svg {
+  transform: rotate(180deg);
+}
+.arabic-variant-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  inset-inline-end: 0;
+  z-index: 70;
+  display: grid;
+  gap: 3px;
+  min-width: 170px;
+  padding: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--shadow-ink);
+  text-align: start;
+  font-family: 'Cairo Variable', Cairo, sans-serif;
+}
+.arabic-variant-heading {
+  padding: 3px 9px 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.panel-languages .arabic-variant-menu a,
+.mobile-languages .arabic-variant-menu a {
+  display: block;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink);
+  font-family: 'Cairo Variable', Cairo, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: start;
+}
+.arabic-variant-menu a:hover {
+  background: var(--hover-surface);
+}
+.arabic-variant-menu a[aria-current='page'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.nav-contact {
+  min-height: 40px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.nav-contact img {
+  width: 17px;
+  height: 17px;
+}
+.menu-toggle,
+.mobile-menu,
+.mobile-languages {
+  display: none;
+}

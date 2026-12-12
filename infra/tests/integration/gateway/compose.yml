@@ -1,0 +1,38 @@
+# Gateway fixture for tests/integration/test_gateway.py.
+# Traefik loads the production middlewares from the platform role, and the
+# backend carries the label set documented in docs/deploy-an-app.md, minus the
+# TLS labels (the test talks plain HTTP to an entrypoint named websecure).
+services:
+  traefik:
+    image: traefik:v3.6
+    command:
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --providers.file.watch=true
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.constraints=Label(`sayedstack.test`,`gateway`)
+      - --entrypoints.websecure.address=:80
+      - --log.level=ERROR
+    ports:
+      - "127.0.0.1::80"
+    volumes:
+      - ../../../ansible/roles/platform/files/traefik/dynamic:/etc/traefik/dynamic:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  content:
+    image: traefik/whoami:v1.11
+    command: ["--port", "8000"]
+    labels:
+      - sayedstack.test=gateway
+      - traefik.enable=true
+      - traefik.http.routers.content.rule=Host(`api.sayedstack.com`) && PathPrefix(`/v1`)
+      - traefik.http.routers.content.entrypoints=websecure
+      - traefik.http.routers.content.service=content
+      - traefik.http.routers.content.middlewares=security-headers@file,api-ratelimit@file,api-body-limit@file
+      - traefik.http.routers.content-ops.rule=Host(`api.sayedstack.com`) && PathRegexp(`^/ops/content/(health|openapi\.json)$`)
+      - traefik.http.routers.content-ops.entrypoints=websecure
+      - traefik.http.routers.content-ops.service=content
+      - traefik.http.routers.content-ops.middlewares=security-headers@file,api-ratelimit@file,content-ops-path
+      - traefik.http.middlewares.content-ops-path.replacepathregex.regex=^/ops/content/(.*)
+      - traefik.http.middlewares.content-ops-path.replacepathregex.replacement=/$${1}
+      - traefik.http.services.content.loadbalancer.server.port=8000

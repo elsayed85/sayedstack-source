@@ -1,0 +1,16 @@
+.astro
+.avatar-tools
+.git
+.github
+.env
+.env.*
+!.env.example
+.DS_Store
+dist
+node_modules
+playwright-report
+refs
+test-results
+portfolio-learning-plan.html
+senior-genai-roadmap-map.html
+

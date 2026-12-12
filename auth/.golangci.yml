@@ -1,0 +1,23 @@
+version: "2"
+linters:
+  enable:
+    - bodyclose
+    - errorlint
+    - gosec
+    - misspell
+    - noctx
+    - revive
+    - sqlclosecheck
+    - unconvert
+    - unparam
+  exclusions:
+    generated: lax
+    rules:
+      - path: _test\.go
+        # Test helpers close response bodies in t.Cleanup, which bodyclose cannot see.
+        linters: [bodyclose, gosec, noctx, unparam]
+      # Interface implementations and test fakes routinely ignore parameters.
+      - linters: [revive]
+        text: unused-parameter
+formatters:
+  enable: [gofmt, goimports]

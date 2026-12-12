@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Back in a moment — Elsayed Abdulrahman</title>
+    <style>
+      :root {
+        --paper: #f8f5ef;
+        --surface: #fffdf8;
+        --ink: #24211f;
+        --muted: #5e5952;
+        --action: #f6d36e;
+        --shadow: #24211f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #181b21;
+          --surface: #292f38;
+          --ink: #f1ebdf;
+          --muted: #c0b8ad;
+          --action: #f6d36e;
+          --shadow: #0c1016;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px 16px;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          17px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        width: min(100%, 620px);
+        padding: 40px 32px;
+        border: 2px solid var(--ink);
+        border-radius: 11px;
+        background: var(--surface);
+        box-shadow: 6px 6px 0 var(--shadow);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: clamp(28px, 5vw, 38px);
+        line-height: 1.15;
+      }
+      p {
+        margin: 0 0 22px;
+        color: var(--muted);
+      }
+      section + section {
+        padding-top: 22px;
+        border-top: 1px solid var(--muted);
+      }
+      a {
+        display: inline-block;
+        padding: 10px 16px;
+        border: 2px solid var(--ink);
+        border-radius: 6px;
+        background: var(--action);
+        color: #24211f;
+        font-weight: 700;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section lang="en">
+        <h1>The blog is back in a moment.</h1>
+        <p>
+          Posts could not be loaded just now. The rest of the site still works. Try again in a
+          minute.
+        </p>
+      </section>
+      <section lang="de">
+        <h1>Der Blog ist gleich wieder da.</h1>
+        <p>
+          Die Beiträge konnten gerade nicht geladen werden. Der Rest der Website funktioniert.
+          Versuch es in einer Minute noch einmal.
+        </p>
+      </section>
+      <section lang="ar" dir="rtl">
+        <h1>ستعود المدونة بعد قليل.</h1>
+        <p>تعذّر تحميل المنشورات الآن، وبقية الموقع تعمل. حاول مرة أخرى بعد دقيقة.</p>
+      </section>
+      <a href="/">sayedstack.com</a>
+    </main>
+  </body>
+</html>

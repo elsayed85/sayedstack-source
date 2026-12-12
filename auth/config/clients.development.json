@@ -1,0 +1,28 @@
+{
+  "clients": [
+    {
+      "id": "web",
+      "name": "sayedstack.com (local)",
+      "first_party": true,
+      "redirect_uris": ["http://localhost:4321/auth/callback"],
+      "allowed_origins": ["http://localhost:4321"],
+      "scopes": ["account", "questions:write", "votes:write"]
+    },
+    {
+      "id": "dashboard",
+      "name": "SayedStack dashboard (local)",
+      "first_party": true,
+      "redirect_uris": ["http://localhost:5173/auth/callback"],
+      "allowed_origins": ["http://localhost:5173"],
+      "scopes": ["account", "ask:admin", "content:admin", "questions:write", "votes:write"]
+    },
+    {
+      "id": "ask",
+      "name": "Ask Sayed (local)",
+      "first_party": true,
+      "redirect_uris": ["http://localhost:4322/auth/callback"],
+      "allowed_origins": ["http://localhost:4322"],
+      "scopes": ["account", "questions:write", "votes:write"]
+    }
+  ]
+}

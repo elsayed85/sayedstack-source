@@ -1,0 +1,30 @@
+---
+import { Icon } from 'astro-icon/components';
+import { copy, type Language } from '../../i18n';
+
+type Props = { lang: Language; title: string };
+const { lang, title } = Astro.props;
+const c = copy[lang].common;
+---
+
+<div class="article-actions" aria-label={c.share}>
+  <button
+    type="button"
+    data-copy-article
+    data-copy-label={c.copyLink}
+    data-copied-label={c.copiedLink}
+    data-error-label={c.copyError}
+  >
+    <Icon name="ph:link-bold" size={18} aria-hidden="true" />
+    <span>{c.copyLink}</span>
+  </button>
+  <button type="button" data-linkedin-share aria-label={`${c.share}: ${title}`}>
+    <Icon name="simple-icons:linkedin" size={18} aria-hidden="true" />
+    <span>LinkedIn</span>
+  </button>
+  <button type="button" data-native-share hidden>
+    <Icon name="ph:share-network-bold" size={18} aria-hidden="true" />
+    <span>{c.share}</span>
+  </button>
+  <span class="sr-only" role="status" data-article-action-status></span>
+</div>

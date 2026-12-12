@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Your account" noindex>
+  <main id="main">
+    <section class="status-panel" data-account-page>
+      <p class="eyebrow">YOUR ACCOUNT</p>
+      <h1>
+        Your data.
+        <br />
+        Your choice<span class="period">.</span>
+      </h1>
+      <p>
+        Download your account data or delete your account and its questions, conversations, and
+        likes.
+      </p>
+      <p data-account-status role="status"></p>
+      <div class="status-actions" data-account-actions hidden>
+        <button class="button button-plain" data-export>
+          Download my data
+        </button>
+        <button class="button button-plain" data-sign-out>
+          Sign out of Ask
+        </button>
+        <button class="button button-plain" data-delete-account>
+          Delete my account
+        </button>
+      </div>
+      <div class="status-actions">
+        <button class="button button-yellow" data-sign-in>
+          Sign in with GitHub
+        </button>
+      </div>
+      <p class="fine-print">
+        Deleted data can remain in encrypted backups for up to eight weeks.{' '}
+        <a href="https://sayedstack.com/privacy/">Privacy notice</a>
+      </p>
+    </section>
+  </main>
+  <script src="../scripts/account.ts"></script>
+</BaseLayout>

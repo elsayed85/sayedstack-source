@@ -1,0 +1,66 @@
+---
+type ChartKind = 'bar' | 'line' | 'doughnut';
+type Series = { label: string; data: number[] };
+type Props = {
+  title: string;
+  description: string;
+  type?: ChartKind;
+  labels: string[];
+  series: Series[];
+  dataLabel?: string;
+};
+
+const { title, description, type = 'bar', labels, series, dataLabel = 'Data table' } = Astro.props;
+if (
+  !labels.length ||
+  !series.length ||
+  series.some(
+    (item) =>
+      item.data.length !== labels.length || item.data.some((value) => !Number.isFinite(value)),
+  )
+) {
+  throw new Error(`Chart "${title}" needs labels and finite values in every series.`);
+}
+
+const chartData = JSON.stringify({ type, labels, series });
+---
+
+<figure class="article-chart" data-article-chart={chartData}>
+  <figcaption>
+    <strong>{title}</strong>
+    <span>{description}</span>
+  </figcaption>
+  <div class="article-chart-plot">
+    <canvas role="img" aria-label={`${title}. ${description}`}></canvas>
+  </div>
+  <details class="article-chart-data">
+    <summary>{dataLabel}</summary>
+    <div
+      class="article-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label={`${title} — ${dataLabel}`}
+    >
+      <table>
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            {series.map((item) => (
+              <th scope="col">{item.label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {labels.map((label, index) => (
+            <tr>
+              <th scope="row">{label}</th>
+              {series.map((item) => (
+                <td>{item.data[index]}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>

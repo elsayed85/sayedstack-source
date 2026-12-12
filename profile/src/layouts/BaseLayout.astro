@@ -1,0 +1,258 @@
+---
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/cairo';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import GlobalSearch from '../components/GlobalSearch.astro';
+import { themeStorageKey } from '../i18n/theme';
+import { site } from '../data/site';
+import theme from '../data/theme.json';
+import {
+  contentLanguage,
+  copy,
+  htmlLanguage,
+  languages,
+  localizedPath,
+  searchLanguageTags,
+  type Language,
+} from '../i18n';
+import { productionPageUrl, productionUrl, type StructuredData } from '../lib/seo';
+
+type Props = {
+  lang: Language;
+  title?: string;
+  description?: string;
+  image?: string;
+  imageAlt?: string;
+  /** False when the image is not a 1200×630 social image (a post cover), so no size is claimed. */
+  imageIsSocial?: boolean;
+  /** For posts first published elsewhere; otherwise the page's own URL. */
+  canonicalUrl?: string;
+  noindex?: boolean;
+  switchPath?: string;
+  /** hreflang alternates; also where the language switcher goes unless `switchPaths` is set. */
+  alternatePaths?: Partial<Record<Language, string>>;
+  /** Where the language switcher goes when it differs from hreflang (a post without a translation). */
+  switchPaths?: Partial<Record<Language, string>>;
+  pageType?: 'website' | 'article';
+  publishedAt?: Date;
+  updatedAt?: Date;
+  tags?: string[];
+  structuredData?: StructuredData;
+};
+
+const {
+  lang,
+  title = site.name,
+  description = site.description,
+  image = site.assets.socialPreview,
+  imageAlt = site.assets.socialPreviewAlt,
+  imageIsSocial = true,
+  canonicalUrl,
+  noindex = false,
+  switchPath,
+  alternatePaths,
+  switchPaths,
+  pageType = 'website',
+  publishedAt,
+  updatedAt,
+  tags = [],
+  structuredData,
+} = Astro.props;
+const pageTitle =
+  title === site.name ? `${site.name} — ${copy[lang].role}` : `${title} — ${site.name}`;
+const publicSiteUrl = import.meta.env.PUBLIC_SITE_URL?.trim();
+const canonical = noindex ? undefined : (canonicalUrl ?? productionPageUrl(Astro.url.pathname));
+const socialImage = productionUrl(image);
+const socialImageType = /\.jpe?g(?:[?#]|$)/i.test(image) ? 'image/jpeg' : 'image/png';
+const articleLanguage = contentLanguage(lang);
+const feed = noindex
+  ? undefined
+  : productionUrl(articleLanguage === 'en' ? '/rss.xml' : `/${articleLanguage}/rss.xml`);
+const locales: Record<Language, string> = {
+  en: 'en_US',
+  de: 'de_DE',
+  ar: 'ar_AR',
+  'ar-gulf': 'ar_AR',
+  'ar-eg': 'ar_EG',
+};
+const pageAlternates = noindex
+  ? []
+  : alternatePaths
+    ? languages.flatMap((language) =>
+        alternatePaths[language] ? [{ language, path: alternatePaths[language] }] : [],
+      )
+    : switchPath || switchPaths
+      ? []
+      : languages.map((language) => ({
+          language,
+          path: localizedPath(Astro.url.pathname, language),
+        }));
+const searchable = !noindex && lang !== 'ar-gulf' && lang !== 'ar-eg';
+const searchPath = `${Astro.url.pathname
+  .replace(/^\/(?:de|ar|ar-gulf|ar-eg)(?=\/|$)/, '')
+  .replace(/\/$/, '')}/`;
+const searchKind =
+  searchPath.startsWith('/blog/') && searchPath !== '/blog/'
+    ? 'post'
+    : searchPath === '/blog/'
+      ? 'blog'
+      : searchPath === '/experience/'
+        ? 'experience'
+        : searchPath === '/recruiter/'
+          ? 'recruiter'
+          : searchPath === '/contact/'
+            ? 'contact'
+            : 'home';
+const searchCategory = searchPath.includes('/blog/')
+  ? 'writing'
+  : searchPath.includes('/experience/')
+    ? 'experience'
+    : 'profile';
+---
+
+<!doctype html>
+<html lang={htmlLanguage(lang)} dir={articleLanguage === 'ar' ? 'rtl' : 'ltr'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="theme-color" content={theme.light.paper} data-theme-color />
+    <script
+      is:inline
+      define:vars={{ themeStorageKey, paper: { light: theme.light.paper, dark: theme.dark.paper } }}
+    >
+      (() => {
+        let choice = 'light';
+        try {
+          const saved = localStorage.getItem(themeStorageKey);
+          if (saved === 'system' || saved === 'light' || saved === 'dark') choice = saved;
+        } catch {}
+        const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const resolved = choice === 'system' ? (dark ? 'dark' : 'light') : choice;
+        document.documentElement.dataset.themePreference = choice;
+        document.documentElement.dataset.theme = resolved;
+        // Browser chrome (Chrome, Edge, Samsung Internet, older Safari) follows the theme from first paint.
+        const colorMeta = document.querySelector('[data-theme-color]');
+        if (colorMeta) colorMeta.content = paper[resolved];
+      })();
+    </script>
+    <style is:inline>
+      /* Keep the MPA transition opt-in available before external CSS finishes loading. */
+      @view-transition {
+        navigation: auto;
+      }
+    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content={description}
+      data-pagefind-default-meta="description[content]"
+    />
+    {searchable && (
+      <>
+        <meta
+          content={searchCategory}
+          data-pagefind-filter="type[content]"
+          data-pagefind-meta="type[content]"
+        />
+        <meta content={searchKind} data-pagefind-meta="kind[content]" />
+      </>
+    )}
+    {noindex && <meta name="robots" content="noindex" />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    {feed && (
+      <link
+        rel="alternate"
+        type="application/rss+xml"
+        title={`${site.name} — ${copy[lang].nav.blog}`}
+        href={feed}
+      />
+    )}
+    {publicSiteUrl && (
+      <link
+        rel="sitemap"
+        type="application/xml"
+        href={new URL('/sitemap-index.xml', publicSiteUrl).toString()}
+      />
+    )}
+    {import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION && (
+      <meta
+        name="google-site-verification"
+        content={import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION}
+      />
+    )}
+    {import.meta.env.PUBLIC_BING_SITE_VERIFICATION && (
+      <meta name="msvalidate.01" content={import.meta.env.PUBLIC_BING_SITE_VERIFICATION} />
+    )}
+    {publicSiteUrl &&
+      pageAlternates.flatMap(({ language, path }) =>
+        searchLanguageTags[language].map((tag) => (
+          <link rel="alternate" hreflang={tag} href={productionPageUrl(path)} />
+        )),
+      )}
+    {publicSiteUrl && pageAlternates.some(({ language }) => language === 'en') && (
+      <link
+        rel="alternate"
+        hreflang="x-default"
+        href={productionPageUrl(pageAlternates.find(({ language }) => language === 'en')!.path)}
+      />
+    )}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="128x128" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="application-name" content="Sayed" />
+    <meta name="apple-mobile-web-app-title" content="Sayed" />
+    <meta name="color-scheme" content="light dark" />
+    <meta property="og:type" content={pageType} />
+    <meta property="og:locale" content={locales[lang]} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {socialImage && <meta property="og:image" content={socialImage} />}
+    {socialImage && <meta property="og:image:secure_url" content={socialImage} />}
+    {socialImage && <meta property="og:image:type" content={socialImageType} />}
+    {socialImage && imageIsSocial && <meta property="og:image:width" content="1200" />}
+    {socialImage && imageIsSocial && <meta property="og:image:height" content="630" />}
+    {socialImage && <meta property="og:image:alt" content={imageAlt} />}
+    {pageType === 'article' && publishedAt && (
+      <meta property="article:published_time" content={publishedAt.toISOString()} />
+    )}
+    {pageType === 'article' && updatedAt && (
+      <meta property="article:modified_time" content={updatedAt.toISOString()} />
+    )}
+    {pageType === 'article' && tags.map((tag) => <meta property="article:tag" content={tag} />)}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    {socialImage && <meta name="twitter:image" content={socialImage} />}
+    {socialImage && <meta name="twitter:image:alt" content={imageAlt} />}
+    {structuredData && (
+      <script
+        type="application/ld+json"
+        set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')}
+      />
+    )}
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">
+      {copy[lang].skip}
+    </a>
+    <Header
+      path={Astro.url.pathname}
+      lang={lang}
+      switchPath={switchPath}
+      alternatePaths={switchPaths ?? alternatePaths}
+    />
+    <main id="main-content" data-pagefind-body={searchable ? true : undefined}>
+      <slot />
+    </main>
+    <Footer lang={lang} />
+    <GlobalSearch lang={lang} />
+    <script src="../scripts/site.ts"></script>
+    <script src="../scripts/theme.ts"></script>
+  </body>
+</html>

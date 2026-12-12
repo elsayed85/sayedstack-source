@@ -1,0 +1,83 @@
+---
+import { Code } from 'astro-expressive-code/components';
+import { Icon } from 'astro-icon/components';
+
+type Props = {
+  owner: string;
+  repo: string;
+  commit: string;
+  path: string;
+  language: string;
+  startLine?: number;
+  endLine: number;
+  title?: string;
+  sourceLabel?: string;
+  fallbackCode?: string;
+};
+
+const {
+  owner,
+  repo,
+  commit,
+  path,
+  language,
+  startLine = 1,
+  endLine,
+  title = path.split('/').at(-1) ?? path,
+  sourceLabel = 'View source on GitHub',
+  fallbackCode,
+} = Astro.props;
+const safeName = /^[A-Za-z0-9_.-]+$/;
+if (
+  !safeName.test(owner) ||
+  !safeName.test(repo) ||
+  !/^[a-f0-9]{40}$/i.test(commit) ||
+  !path ||
+  path.split('/').some((part) => !part || part === '.' || part === '..') ||
+  !Number.isInteger(startLine) ||
+  startLine < 1 ||
+  !Number.isInteger(endLine) ||
+  endLine < startLine ||
+  endLine - startLine > 199
+) {
+  throw new Error(
+    `GitHubCode "${title}" needs a public repository, a 40-character commit, a safe path, and a range of at most 200 lines.`,
+  );
+}
+const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${commit}/${encodedPath}`;
+const lineAnchor = `#L${startLine}-L${endLine}`;
+const sourceUrl = `https://github.com/${owner}/${repo}/blob/${commit}/${encodedPath}${lineAnchor}`;
+
+let code: string;
+try {
+  const response = await fetch(rawUrl, { signal: AbortSignal.timeout(10000) });
+  if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
+  const lines = (await response.text()).replace(/\r\n/g, '\n').split('\n');
+  if (startLine > lines.length)
+    throw new Error('The requested start line is past the end of the file.');
+  code = lines.slice(startLine - 1, endLine).join('\n');
+} catch (error) {
+  if (fallbackCode === undefined) {
+    throw new Error(
+      `Could not load GitHubCode "${owner}/${repo}/${path}". Pin a reachable public commit or provide fallbackCode.`,
+      { cause: error },
+    );
+  }
+  code = fallbackCode;
+}
+---
+
+<figure class="article-github-code">
+  <figcaption>
+    <span class="article-github-code-source">
+      <Icon name="simple-icons:github" size={20} aria-hidden="true" />
+      <strong>{title}</strong>
+    </span>
+    <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
+      {sourceLabel}
+      <Icon name="ph:arrow-up-right-bold" size={16} aria-hidden="true" />
+    </a>
+  </figcaption>
+  <Code code={code} lang={language} />
+</figure>

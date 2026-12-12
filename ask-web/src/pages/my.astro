@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="My threads" noindex>
+  <main id="main">
+    <section class="status-panel" data-my-page>
+      <p class="eyebrow">YOUR SPACE ON ASK</p>
+      <h1>
+        Pick up where
+        <br />
+        you left off<span class="period">.</span>
+      </h1>
+      <p>Your questions and conversations, all in one place.</p>
+      <p data-my-status role="status">
+        Loading your threads…
+      </p>
+      <div class="my-list" data-my-list></div>
+      <button class="button button-plain my-more" data-my-more hidden>
+        More threads
+      </button>
+      <div class="status-actions">
+        <button class="button button-yellow" data-sign-in>
+          Sign in with GitHub
+        </button>
+        <a class="button button-plain" href="/">
+          Start a thread
+        </a>
+      </div>
+      <p class="fine-print">
+        Asked without an account? Open the secret return link you saved after sending.
+      </p>
+    </section>
+  </main>
+  <script src="../scripts/my.ts"></script>
+</BaseLayout>

@@ -1,0 +1,20 @@
+---
+import { copy, localPath, type Language } from '../i18n';
+type Props = { lang: Language };
+const { lang } = Astro.props;
+const c = copy[lang].cta;
+---
+
+<section class="contact-cta section-pad">
+  <div class="container contact-cta-inner" data-reveal>
+    <div>
+      <span class="eyebrow">{c.kicker}</span>
+      <h2>
+        {c.title} <span>{c.accent}</span>
+      </h2>
+    </div>
+    <a class="button button-yellow" href={localPath(lang, '/contact')}>
+      {c.action} <img src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+    </a>
+  </div>
+</section>

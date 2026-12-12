@@ -1,0 +1,28 @@
+{
+  "clients": [
+    {
+      "id": "web",
+      "name": "sayedstack.com",
+      "first_party": true,
+      "redirect_uris": ["https://sayedstack.com/auth/callback"],
+      "allowed_origins": ["https://sayedstack.com"],
+      "scopes": ["account", "questions:write", "votes:write"]
+    },
+    {
+      "id": "dashboard",
+      "name": "SayedStack dashboard",
+      "first_party": true,
+      "redirect_uris": ["https://dashboard.sayedstack.com/auth/callback"],
+      "allowed_origins": ["https://dashboard.sayedstack.com"],
+      "scopes": ["account", "ask:admin", "content:admin", "questions:write", "votes:write"]
+    },
+    {
+      "id": "ask",
+      "name": "Ask Sayed",
+      "first_party": true,
+      "redirect_uris": ["https://ask.sayedstack.com/auth/callback"],
+      "allowed_origins": ["https://ask.sayedstack.com"],
+      "scopes": ["account", "questions:write", "votes:write"]
+    }
+  ]
+}

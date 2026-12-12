@@ -1,0 +1,25 @@
+.tableWrap {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  overflow-x: auto;
+}
+
+.table {
+  min-width: 640px;
+}
+
+.row {
+  cursor: pointer;
+
+  &[data-selected] {
+    background: var(--mantine-primary-color-light);
+  }
+}
+
+.title {
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

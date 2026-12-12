@@ -1,0 +1,99 @@
+---
+import type { Language } from '../i18n';
+import BrandAvatar from './BrandAvatar.astro';
+
+type Props = { lang: Language; idPrefix: string };
+const { lang, idPrefix } = Astro.props;
+
+const messages: Record<Language, string[]> = {
+  en: [
+    'Why are you looking at me?',
+    'The photo is the serious one.',
+    'Caught me debugging.',
+    'Yes, the pencil is part of the look.',
+    'I’m the backup agent.',
+    'Still working after the demo.',
+  ],
+  de: [
+    'Warum schaust du mich so an?',
+    'Das Foto ist die seriöse Version.',
+    'Beim Debuggen erwischt.',
+    'Der Stift gehört zum Look.',
+    'Ich bin der Backup-Agent.',
+    'Läuft auch nach der Demo.',
+  ],
+  ar: [
+    'لماذا تنظر إليّ؟',
+    'الصورة هي النسخة الجادّة.',
+    'أمسكت بي وأنا أصلح خطأً.',
+    'نعم، القلم جزء من الإطلالة.',
+    'أنا الوكيل الاحتياطي.',
+    'ما زلت أعمل بعد العرض التجريبي.',
+  ],
+  'ar-gulf': [
+    'ليش تطالعني؟',
+    'الصورة هي النسخة الرسمية.',
+    'مسكتني وأنا أصلّح مشكلة.',
+    'إيه، القلم جزء من اللوك.',
+    'أنا الـ agent الاحتياطي.',
+    'لسّه شغّال بعد الديمو.',
+  ],
+  'ar-eg': [
+    'بتبص ليه؟',
+    'الصورة هي النسخة الجادّة.',
+    'مسكتني وأنا بصلّح bug.',
+    'آه، القلم جزء من اللوك.',
+    'أنا الـ agent الاحتياطي.',
+    'لسّه شغّال بعد الديمو.',
+  ],
+};
+
+const labels: Record<Language, string> = {
+  en: 'Make the avatar speak',
+  de: 'Avatar sprechen lassen',
+  ar: 'اجعل الصورة الرمزية تتحدث',
+  'ar-gulf': 'خلّ الصورة الرمزية تتكلم',
+  'ar-eg': 'خلّي الصورة الرمزية تتكلم',
+};
+---
+
+<button
+  type="button"
+  class="portrait-avatar-card"
+  data-avatar-cameo
+  data-messages={JSON.stringify(messages[lang])}
+  aria-label={labels[lang]}
+>
+  <BrandAvatar idPrefix={idPrefix} />
+  <span class="avatar-speech" data-avatar-speech aria-live="polite"></span>
+</button>
+
+<script>
+  const cameos = document.querySelectorAll<HTMLElement>('[data-avatar-cameo]');
+
+  cameos.forEach((cameo) => {
+    if (cameo.dataset.ready === 'true') return;
+    cameo.dataset.ready = 'true';
+    const speech = cameo.querySelector<HTMLElement>('[data-avatar-speech]');
+    const messages = JSON.parse(cameo.dataset.messages ?? '[]') as string[];
+    const group = cameo.closest<HTMLElement>('.hero-portrait, .about-portrait') ?? cameo;
+    let previous = -1;
+    let timer = 0;
+
+    const speak = () => {
+      if (!speech || messages.length === 0) return;
+      let next = Math.floor(Math.random() * messages.length);
+      if (messages.length > 1 && next === previous) next = (next + 1) % messages.length;
+      previous = next;
+      speech.textContent = messages[next];
+      cameo.classList.remove('is-speaking');
+      requestAnimationFrame(() => cameo.classList.add('is-speaking'));
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => cameo.classList.remove('is-speaking'), 2600);
+    };
+
+    group.addEventListener('pointerenter', speak);
+    cameo.addEventListener('focus', speak);
+    cameo.addEventListener('click', speak);
+  });
+</script>

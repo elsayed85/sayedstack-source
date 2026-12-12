@@ -1,0 +1,174 @@
+---
+- name: Check the local backup secrets
+  ansible.builtin.stat:
+    path: "{{ playbook_dir }}/../../secrets/backup.env"
+  delegate_to: localhost
+  become: false
+  register: local_backup_env
+
+- name: Stop when backup secrets are missing
+  ansible.builtin.assert:
+    that: local_backup_env.stat.exists
+    fail_msg: Copy secrets/backup.env.example to secrets/backup.env and fill it first (docs/runbook.md, Backups).
+
+- name: Read local backup and platform secrets
+  ansible.builtin.set_fact:
+    backup_env_content: "{{ lookup('ansible.builtin.file', playbook_dir + '/../../secrets/backup.env') }}"
+    platform_env_content: "{{ lookup('ansible.builtin.file', playbook_dir + '/../../secrets/platform.env') }}"
+  no_log: true
+
+- name: Require every backup setting
+  ansible.builtin.assert:
+    that: backup_env_content is search('(?m)^' + item + '=\S')
+    fail_msg: secrets/backup.env has no value for {{ item }}.
+  loop:
+    - BACKUP_R2_ENDPOINT
+    - BACKUP_BUCKET
+    - BACKUP_R2_ACCESS_KEY_ID
+    - BACKUP_R2_SECRET_ACCESS_KEY
+    - BACKUP_AGE_RECIPIENT
+
+- name: Parse backup settings
+  ansible.builtin.set_fact:
+    backup_r2_endpoint: "{{ backup_env_content.split('BACKUP_R2_ENDPOINT=', 1)[1].splitlines()[0] }}"
+    backup_bucket: "{{ backup_env_content.split('BACKUP_BUCKET=', 1)[1].splitlines()[0] }}"
+    backup_r2_access_key_id: "{{ backup_env_content.split('BACKUP_R2_ACCESS_KEY_ID=', 1)[1].splitlines()[0] }}"
+    backup_r2_secret_access_key: "{{ backup_env_content.split('BACKUP_R2_SECRET_ACCESS_KEY=', 1)[1].splitlines()[0] }}"
+    backup_age_recipient: "{{ backup_env_content.split('BACKUP_AGE_RECIPIENT=', 1)[1].splitlines()[0] }}"
+    backup_pg_user: "{{ platform_env_content.split('POSTGRES_ADMIN_USER=', 1)[1].splitlines()[0] }}"
+  no_log: true
+
+- name: Validate backup settings
+  ansible.builtin.assert:
+    that: item.value is match(item.pattern)
+    fail_msg: "{{ item.name }} is malformed: {{ item.expected }}"
+    quiet: true
+  loop:
+    - name: BACKUP_R2_ENDPOINT
+      value: "{{ backup_r2_endpoint }}"
+      pattern: '^https://[a-f0-9]{32}(\.eu|\.fedramp)?\.r2\.cloudflarestorage\.com$'
+      expected: the S3 API URL from the R2 bucket's settings, https://<account id>.r2.cloudflarestorage.com
+    - name: BACKUP_BUCKET
+      value: "{{ backup_bucket }}"
+      pattern: '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$'
+      expected: 3-63 lowercase letters, digits and hyphens
+    - name: BACKUP_AGE_RECIPIENT
+      value: "{{ backup_age_recipient }}"
+      pattern: '^age1[02-9ac-hj-np-z]{58}$'
+      expected: a classic age public key (age-keygen -pq=false), not the AGE-SECRET-KEY line
+    - name: POSTGRES_ADMIN_USER (secrets/platform.env)
+      value: "{{ backup_pg_user }}"
+      pattern: '^[a-zA-Z_][a-zA-Z0-9_]{0,62}$'
+      expected: a PostgreSQL role name
+  loop_control:
+    label: "{{ item.name }}"
+
+# The credentials are checked without logging them: only the verdicts leave
+# the no_log task.
+- name: Check the R2 credentials' shape
+  ansible.builtin.set_fact:
+    backup_r2_access_key_id_valid: "{{ backup_r2_access_key_id is match('^[A-Za-z0-9]{20,64}$') }}"
+    backup_r2_secret_access_key_valid: "{{ backup_r2_secret_access_key is match('^[A-Za-z0-9]{40,128}$') }}"
+  no_log: true
+
+- name: Validate the R2 credentials
+  ansible.builtin.assert:
+    that:
+      - backup_r2_access_key_id_valid | bool
+      - backup_r2_secret_access_key_valid | bool
+    fail_msg: >-
+      BACKUP_R2_ACCESS_KEY_ID or BACKUP_R2_SECRET_ACCESS_KEY is malformed: copy both again from the R2 API token page
+      (letters and digits only, no quotes or spaces).
+    quiet: true
+
+- name: Look for the monitoring role's alerting pieces
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /usr/local/bin/sayedstack-notify
+    - /etc/systemd/system/sayedstack-alert@.service
+    - /etc/sayedstack-monitoring/telegram.env
+  register: backup_alerting_files
+
+- name: Require the monitoring role
+  ansible.builtin.assert:
+    that: backup_alerting_files.results | rejectattr('stat.exists') | list | length == 0
+    fail_msg: Run make monitoring first; backup alerts use its Telegram notifier.
+
+- name: Install the backup tools
+  ansible.builtin.apt:
+    name:
+      - age
+      - rclone
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the backup service account
+  ansible.builtin.user:
+    name: sayedstack-backup
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+    groups: docker
+    append: false
+
+- name: Create the backup configuration directory
+  ansible.builtin.file:
+    path: /etc/sayedstack-backup
+    state: directory
+    owner: root
+    group: sayedstack-backup
+    mode: "0750"
+
+- name: Render the backup configuration
+  ansible.builtin.template:
+    src: backup.env.j2
+    dest: /etc/sayedstack-backup/backup.env
+    owner: root
+    group: sayedstack-backup
+    mode: "0640"
+  no_log: true
+
+- name: Install the backup tool
+  ansible.builtin.copy:
+    src: sayedstack_db_backup.py
+    dest: /usr/local/bin/sayedstack-db-backup
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the backup systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - sayedstack-db-backup.service
+    - sayedstack-db-backup.timer
+    - sayedstack-db-backup-check.service
+    - sayedstack-db-backup-check.timer
+  notify: Restart backup timers
+
+- name: Enable and start the backup timers
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop:
+    - sayedstack-db-backup.timer
+    - sayedstack-db-backup-check.timer
+
+- name: Look for a previous successful backup
+  ansible.builtin.stat:
+    path: /var/lib/sayedstack-backup/last-success
+  register: backup_heartbeat
+
+- name: Run the first backup now, so a broken configuration fails this deployment
+  ansible.builtin.systemd_service:
+    name: sayedstack-db-backup.service
+    state: started
+  when: not backup_heartbeat.stat.exists

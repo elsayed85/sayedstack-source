@@ -1,0 +1,122 @@
+---
+import { egyptianPagePath, gulfPagePath } from '../lib/arabic-region';
+import {
+  contentLanguage,
+  copy,
+  htmlLanguage,
+  languageNames,
+  languageOptions,
+  localPath,
+  localizedPath,
+  type Language,
+} from '../i18n';
+
+type Props = {
+  path: string;
+  lang: Language;
+  appearance: 'mobile' | 'panel';
+  switchPath?: string;
+  alternatePaths?: Partial<Record<Language, string>>;
+};
+
+const { path, lang, appearance, switchPath, alternatePaths } = Astro.props;
+const standardPath = localizedPath(path, 'ar');
+const gulfPath = gulfPagePath(standardPath);
+const egyptianPath = egyptianPagePath(standardPath);
+const arabicTitle =
+  lang === 'ar-gulf'
+    ? 'العربية الخليجية'
+    : lang === 'ar-eg'
+      ? 'العربية المصرية'
+      : lang === 'ar'
+        ? 'العربية الفصحى'
+        : 'العربية';
+const languageHref = (language: (typeof languageOptions)[number]) =>
+  (lang === 'ar-gulf' || lang === 'ar-eg') && language === 'ar'
+    ? path
+    : (alternatePaths?.[language] ??
+      (switchPath ? localPath(language, switchPath) : localizedPath(path, language)));
+---
+
+<div
+  class:list={[
+    'language-switcher',
+    appearance === 'mobile' ? 'mobile-languages' : 'panel-languages',
+  ]}
+  role="group"
+  aria-label={copy[lang].nav.language}
+>
+  {languageOptions.map((language) => (
+    <div class:list={['language-choice', { 'arabic-language': language === 'ar' }]}>
+      <a
+        href={languageHref(language)}
+        data-site-language
+        data-arabic-primary={
+          language === 'ar' && (lang === 'en' || lang === 'de') && gulfPath && egyptianPath
+            ? true
+            : undefined
+        }
+        data-standard-path={
+          language === 'ar' && (lang === 'en' || lang === 'de') ? standardPath : undefined
+        }
+        data-gulf-path={
+          language === 'ar' && (lang === 'en' || lang === 'de') ? gulfPath : undefined
+        }
+        data-egyptian-path={
+          language === 'ar' && (lang === 'en' || lang === 'de') ? egyptianPath : undefined
+        }
+        lang={htmlLanguage(language)}
+        aria-label={language === 'ar' ? arabicTitle : languageNames[language]}
+        aria-current={language === contentLanguage(lang) ? 'true' : undefined}
+        title={language === 'ar' ? arabicTitle : languageNames[language]}
+      >
+        {appearance === 'panel' ? language.toUpperCase() : languageNames[language]}
+      </a>
+      {language === 'ar' && gulfPath && egyptianPath && (
+        <details class="arabic-variants" data-arabic-variants>
+          <summary aria-label={copy[lang].nav.arabicVariant} title={copy[lang].nav.arabicVariant}>
+            <svg aria-hidden="true" viewBox="0 0 16 16" fill="none">
+              <path
+                d="m3.5 6 4.5 4 4.5-4"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </summary>
+          <div class="arabic-variant-menu" lang="ar" dir="rtl">
+            <span class="arabic-variant-heading">{copy[lang].nav.arabicVariant}</span>
+            <a
+              href={standardPath}
+              data-site-language
+              data-arabic-variant="standard"
+              aria-label="العربية الفصحى"
+              aria-current={lang === 'ar' ? 'page' : undefined}
+            >
+              الفصحى
+            </a>
+            <a
+              href={gulfPath}
+              data-site-language
+              data-arabic-variant="gulf"
+              aria-label="العربية الخليجية"
+              aria-current={lang === 'ar-gulf' ? 'page' : undefined}
+            >
+              الخليجية
+            </a>
+            <a
+              href={egyptianPath}
+              data-site-language
+              data-arabic-variant="egyptian"
+              aria-label="العربية المصرية"
+              aria-current={lang === 'ar-eg' ? 'page' : undefined}
+            >
+              المصرية
+            </a>
+          </div>
+        </details>
+      )}
+    </div>
+  ))}
+</div>

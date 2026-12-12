@@ -1,0 +1,198 @@
+---
+import Icon from './Icon.astro';
+import type { Topic } from '../lib/ask/client';
+type Props = { topics: Topic[]; mode?: 'public' | 'private' | 'work'; followsId?: string };
+const { topics, mode = 'public', followsId } = Astro.props;
+---
+
+<section id="question" class="ask-card" aria-label="Ask Sayed" data-ask-card>
+  <form data-ask-form method="post" data-initial-mode={mode} data-follows-id={followsId}>
+    <div class="mode-tabs" role="tablist" aria-label="Choose how to reach Sayed">
+      {(['public', 'private', 'work'] as const).map((value, index) => (
+        <button
+          type="button"
+          id={`mode-${value}`}
+          role="tab"
+          aria-selected={mode === value ? 'true' : 'false'}
+          aria-controls="ask-panel"
+          tabindex={mode === value ? 0 : -1}
+          data-mode={value}
+        >
+          <Icon name={['chat', 'lock', 'work'][index]} />
+          <span>
+            {value === 'public'
+              ? 'Public question'
+              : value === 'private'
+                ? 'Private conversation'
+                : 'Work with me'}
+          </span>
+        </button>
+      ))}
+    </div>
+    <div class="ask-panel" id="ask-panel" role="tabpanel" aria-labelledby={`mode-${mode}`}>
+      <div class="visibility-note">
+        <span class="privacy-dot"></span>
+        <p data-visibility>Public question. Anonymous by default. Published only after review.</p>
+      </div>
+      {followsId && (
+        <p class="follow-context">
+          Following up on <a href={`/q/${followsId}`}>this answered question</a>.
+        </p>
+      )}
+      <div class="work-purpose" data-work-purpose hidden>
+        <fieldset>
+          <legend>What do you have in mind?</legend>
+          <label class="choice">
+            <input type="radio" name="purpose" value="hiring" required />
+            Hiring
+          </label>
+          <label class="choice">
+            <input type="radio" name="purpose" value="freelance" />
+            Freelance project
+          </label>
+        </fieldset>
+      </div>
+      <label class="question-label" for="ask-message" data-question-label>
+        Your question
+      </label>
+      <textarea
+        id="ask-message"
+        name="body"
+        dir="auto"
+        maxlength="2000"
+        required
+        placeholder="Something you’re curious about, stuck on, or thinking through…"
+        aria-describedby="question-hint question-count"
+        data-question
+      ></textarea>
+      <label class="identity-choice" data-public-identity hidden>
+        <span class="identity-control">
+          <input
+            type="checkbox"
+            name="show_identity"
+            aria-labelledby="identity-label"
+            aria-describedby="identity-hint"
+          />
+          <span class="identity-tick" aria-hidden="true">
+            <Icon name="check" />
+          </span>
+        </span>
+        <span class="identity-copy">
+          <span id="identity-label">Show my GitHub name</span>
+          <small id="identity-hint">Optional · Name and avatar appear publicly.</small>
+        </span>
+      </label>
+      <div class="question-tools">
+        <details data-public-extras>
+          <summary>
+            Add a title or topic <Icon name="chevron" />
+          </summary>
+          <div class="field-grid">
+            <label>
+              A short title <span>optional</span>
+              <input name="title" maxlength="120" placeholder="Give your question a heading" />
+            </label>
+            <label>
+              Topic <span>optional</span>
+              <select name="topic_id">
+                <option value="">Let Sayed choose</option>
+                {topics.map((t) => (
+                  <option value={t.id}>{t.name}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </details>
+        <label class="nickname" data-private-extras hidden>
+          Nickname <span>optional</span>
+          <input name="nickname" maxlength="80" placeholder="What should I call you?" />
+        </label>
+        <span class="counter" id="question-count" data-count>
+          0 / 2,000
+        </span>
+      </div>
+      <details class="work-fields" data-work-fields hidden>
+        <summary>
+          Add role, company, or contact details <span>optional</span>
+          <Icon name="chevron" />
+        </summary>
+        <div class="field-grid">
+          <label>
+            Your name <span>optional</span>
+            <input
+              name="work_name"
+              maxlength="120"
+              autocomplete="name"
+              placeholder="What should I call you?"
+            />
+          </label>
+          <label>
+            Company <span>optional</span>
+            <input
+              name="company"
+              maxlength="200"
+              autocomplete="organization"
+              placeholder="Company or team"
+            />
+          </label>
+          <label>
+            Role or project link <span>optional</span>
+            <input name="link" maxlength="500" type="url" placeholder="https://…" />
+          </label>
+          <label>
+            A way to reach you <span>optional</span>
+            <input name="contact" maxlength="500" placeholder="Email or a link" />
+          </label>
+        </div>
+        <p class="field-help">These details stay in this private thread and are deleted with it.</p>
+      </details>
+      <label class="honeypot" aria-hidden="true">
+        Website
+        <input name="website" tabindex="-1" autocomplete="off" />
+      </label>
+      <p class="form-error" role="alert" data-form-error hidden></p>
+      <div class="submit-row">
+        <p id="question-hint" data-hint>
+          You’ll get a secret link to read the reply. No account needed.
+        </p>
+        <button class="button button-yellow" type="submit" data-submit disabled>
+          <span data-submit-label>Send question</span>
+          <Icon />
+        </button>
+      </div>
+      <noscript>
+        <p>Please enable JavaScript to send a question or conversation.</p>
+      </noscript>
+    </div>
+  </form>
+  <div class="confirmation" data-confirmation hidden tabindex="-1">
+    <span class="confirmation-icon">
+      <Icon name="check" />
+    </span>
+    <p class="eyebrow">YOUR THREAD IS READY</p>
+    <h2 data-success-title>Your question has a home.</h2>
+    <p data-success-next></p>
+    <div data-anonymous-return>
+      <label>
+        Keep your secret return link
+        <input readonly dir="ltr" data-return-link aria-label="Your secret return link" />
+      </label>
+      <p class="fine-print">
+        This link is shown once. It’s the only way back without an account. Save it before leaving.
+      </p>
+    </div>
+    <div class="confirmation-actions">
+      <button class="button button-yellow" data-copy-return>
+        <Icon name="copy" />
+        Copy return link
+      </button>
+      <a class="button button-plain" data-open-thread href="/my">
+        Open thread <Icon />
+      </a>
+    </div>
+    <p class="fine-print">
+      Ask sends no email notifications. Come back to your thread to check for a reply.
+    </p>
+  </div>
+</section>
+<script src="../scripts/form.ts"></script>

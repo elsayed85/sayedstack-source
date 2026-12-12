@@ -1,0 +1,25 @@
+---
+// Shown when a request-rendered page fails unexpectedly. A Content outage has its own 503 page
+// (src/errors/content-unavailable.html); this is for bugs, logged by the server.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SparkIcon from '../components/SparkIcon.astro';
+---
+
+<BaseLayout lang="en" title="Something went wrong" description="This page failed to load." noindex>
+  <section class="not-found container">
+    <span class="eyebrow">500 / Server error</span>
+    <h1>
+      This page <span class="marker">failed to load</span>
+      <span class="accent-period">.</span>
+    </h1>
+    <p>
+      Something went wrong on the server. Try again in a moment; the rest of the site still works.
+    </p>
+    <a class="button button-yellow" href="/">
+      Back to home <img src="/icons/arrow-right.svg" alt="" width="20" height="20" />
+    </a>
+    <span class="not-found-star" aria-hidden="true">
+      <SparkIcon />
+    </span>
+  </section>
+</BaseLayout>

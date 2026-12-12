@@ -1,0 +1,44 @@
+# Production stack for dashboard.sayedstack.com, deployed by .github/workflows/deploy.yml into
+# /opt/sayedstack/apps/dashboard. Static files only: no secrets, no database. Routing follows
+# architecture/docs/routing.md.
+name: sayedstack-dashboard
+
+services:
+  dashboard:
+    image: ghcr.io/elsayed85/sayedstack-dashboard:${IMAGE_TAG:?IMAGE_TAG is required}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - edge
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 64M
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=sayedstack_edge
+      - traefik.http.routers.dashboard.rule=Host(`dashboard.sayedstack.com`)
+      - traefik.http.routers.dashboard.entrypoints=websecure
+      - traefik.http.routers.dashboard.tls.certresolver=cloudflare
+      - traefik.http.routers.dashboard.service=dashboard
+      - traefik.http.routers.dashboard.middlewares=security-headers@file
+      - traefik.http.services.dashboard.loadbalancer.server.port=8080
+      - sayedstack.monitoring.url=https://dashboard.sayedstack.com/health
+
+networks:
+  edge:
+    name: sayedstack_edge
+    external: true

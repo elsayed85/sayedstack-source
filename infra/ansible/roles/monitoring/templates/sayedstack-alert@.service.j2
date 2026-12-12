@@ -1,0 +1,14 @@
+[Unit]
+Description=Send a Telegram alert because %i failed
+
+[Service]
+Type=oneshot
+User=sayedstack-monitor
+Group=sayedstack-monitor
+EnvironmentFile=/etc/sayedstack-monitoring/telegram.env
+ExecStart=/usr/local/bin/sayedstack-notify "🚨 %i failed on %H. Inspect it with: journalctl -u %i -n 50"
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictSUIDSGID=true

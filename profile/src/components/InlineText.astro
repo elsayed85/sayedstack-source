@@ -1,0 +1,18 @@
+---
+import { localPath, type Language } from '../i18n';
+import { parseInlineLinks } from '../lib/inline-links';
+
+type Props = { text: string; lang: Language };
+const { text, lang } = Astro.props;
+const segments = parseInlineLinks(text);
+---
+
+{segments.map((segment) =>
+  segment.href ? (
+    <a class="inline-link" href={localPath(lang, segment.href)}>
+      {segment.text}
+    </a>
+  ) : (
+    segment.text
+  ),
+)}

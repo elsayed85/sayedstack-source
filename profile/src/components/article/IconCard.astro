@@ -1,0 +1,23 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { ComponentProps } from 'astro/types';
+
+type Props = {
+  icon: ComponentProps<typeof Icon>['name'];
+  title: string;
+  description: string;
+  tone?: 'yellow' | 'coral' | 'mint' | 'lilac' | 'blue';
+};
+
+const { icon, title, description, tone = 'yellow' } = Astro.props;
+---
+
+<div class:list={['article-icon-card', `article-icon-card--${tone}`]}>
+  <span class="article-icon-card-mark">
+    <Icon name={icon} size={30} aria-hidden="true" />
+  </span>
+  <div>
+    <strong>{title}</strong>
+    <p>{description}</p>
+  </div>
+</div>

@@ -1,0 +1,11 @@
+---
+timezone: Europe/Berlin
+deploy_user: deploy
+platform_root: /opt/sayedstack
+swap_size_mb: 2048
+ssh_port: 22
+domain_name: sayedstack.com
+grafana_metrics_url: https://prometheus-prod-72-prod-eu-west-4.grafana.net/api/prom/push
+grafana_metrics_id: "3829815"
+grafana_logs_url: https://logs-prod-050-prod-eu-west-4.grafana.net/loki/api/v1/push
+grafana_logs_id: "1910575"

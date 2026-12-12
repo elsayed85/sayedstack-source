@@ -1,0 +1,19 @@
+---
+type Entry = { term: string; definition: string };
+type Props = { title?: string; entries: Entry[] };
+
+const { title, entries } = Astro.props;
+if (!entries.length) throw new Error('DefinitionList needs at least one entry.');
+---
+
+<section class="article-definitions" aria-label={title}>
+  {title && <h3>{title}</h3>}
+  <dl>
+    {entries.map((entry) => (
+      <div>
+        <dt>{entry.term}</dt>
+        <dd>{entry.definition}</dd>
+      </div>
+    ))}
+  </dl>
+</section>

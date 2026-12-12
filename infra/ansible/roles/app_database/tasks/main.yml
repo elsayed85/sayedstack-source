@@ -1,0 +1,134 @@
+---
+- name: Validate the application name
+  ansible.builtin.assert:
+    that:
+      - app_name is defined
+      - app_name is match('^[a-z][a-z0-9-]{1,48}[a-z0-9]$')
+    fail_msg: Pass a valid application name with --extra-vars app_name=my-agent.
+
+- name: Check the local application secret file
+  ansible.builtin.stat:
+    path: "{{ playbook_dir }}/../../secrets/apps/{{ app_name }}.env"
+  delegate_to: localhost
+  become: false
+  register: local_app_secret
+
+- name: Require prepared application credentials
+  ansible.builtin.assert:
+    that: local_app_secret.stat.exists
+    fail_msg: Run make provision-app APP={{ app_name }} to prepare credentials first.
+
+- name: Check the local platform secret file
+  ansible.builtin.stat:
+    path: "{{ playbook_dir }}/../../secrets/platform.env"
+  delegate_to: localhost
+  become: false
+  register: local_platform_secret
+
+- name: Require platform credentials
+  ansible.builtin.assert:
+    that: local_platform_secret.stat.exists
+    fail_msg: secrets/platform.env is required.
+
+- name: Read local database credentials
+  ansible.builtin.set_fact:
+    app_secret_content: >-
+      {{ lookup('ansible.builtin.file', playbook_dir + '/../../secrets/apps/' + app_name + '.env') }}
+    platform_secret_content: >-
+      {{ lookup('ansible.builtin.file', playbook_dir + '/../../secrets/platform.env') }}
+  no_log: true
+
+- name: Parse database credentials
+  ansible.builtin.set_fact:
+    app_database_name: >-
+      {{ app_secret_content.split('POSTGRES_DB=', 1)[1].splitlines()[0] }}
+    app_database_user: >-
+      {{ app_secret_content.split('POSTGRES_USER=', 1)[1].splitlines()[0] }}
+    app_database_password: >-
+      {{ app_secret_content.split('POSTGRES_PASSWORD=', 1)[1].splitlines()[0] }}
+    app_database_url: >-
+      {{ app_secret_content.split('DATABASE_URL=', 1)[1].splitlines()[0] }}
+    postgres_admin_user: >-
+      {{ platform_secret_content.split('POSTGRES_ADMIN_USER=', 1)[1].splitlines()[0] }}
+  no_log: true
+
+- name: Validate parsed database credentials
+  ansible.builtin.assert:
+    that:
+      - app_database_name is match('^app_[a-z0-9_]{3,52}$')
+      - app_database_user is match('^app_[a-z0-9_]{3,57}_user$')
+      - app_database_password is match('^[a-f0-9]{64}$')
+      - app_database_url | length > 40
+      - postgres_admin_user is match('^[a-zA-Z_][a-zA-Z0-9_]{0,62}$')
+    fail_msg: Application database credentials are malformed.
+  no_log: true
+
+- name: Ensure the application directory exists
+  ansible.builtin.file:
+    path: "{{ platform_root }}/apps/{{ app_name }}"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0750"
+
+- name: Ensure the application environment file exists
+  ansible.builtin.file:
+    path: "{{ platform_root }}/apps/{{ app_name }}/.env"
+    state: touch
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0600"
+    modification_time: preserve
+    access_time: preserve
+
+- name: Create or update the PostgreSQL role and database
+  ansible.builtin.shell: |
+    docker compose exec -T postgres \
+      psql -v ON_ERROR_STOP=1 -U {{ postgres_admin_user }} -d postgres <<'SQL'
+    SELECT format('CREATE ROLE %I LOGIN', '{{ app_database_user }}')
+      WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{{ app_database_user }}') \gexec
+    ALTER ROLE "{{ app_database_user }}"
+      WITH LOGIN PASSWORD '{{ app_database_password }}' CONNECTION LIMIT 10;
+    SELECT format('CREATE DATABASE %I OWNER %I', '{{ app_database_name }}', '{{ app_database_user }}')
+      WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '{{ app_database_name }}') \gexec
+    ALTER DATABASE "{{ app_database_name }}" OWNER TO "{{ app_database_user }}";
+    REVOKE ALL ON DATABASE "{{ app_database_name }}" FROM PUBLIC;
+    GRANT CONNECT, TEMPORARY ON DATABASE "{{ app_database_name }}" TO "{{ app_database_user }}";
+    SQL
+  args:
+    chdir: "{{ platform_root }}/platform"
+    executable: /bin/bash
+  changed_when: false
+  no_log: true
+
+- name: Manage the application database URL without touching other secrets
+  ansible.builtin.blockinfile:
+    path: "{{ platform_root }}/apps/{{ app_name }}/.env"
+    marker: "# {mark} SAYEDSTACK MANAGED DATABASE"
+    block: |
+      DATABASE_URL={{ app_database_url }}
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0600"
+  no_log: true
+
+- name: Verify the application can connect to its database
+  ansible.builtin.shell: |
+    docker compose exec -T \
+      -e PGPASSWORD='{{ app_database_password }}' \
+      postgres psql -v ON_ERROR_STOP=1 \
+      -U '{{ app_database_user }}' \
+      -d '{{ app_database_name }}' \
+      -tAc 'SELECT current_database()'
+  args:
+    chdir: "{{ platform_root }}/platform"
+    executable: /bin/bash
+  register: app_database_connection
+  changed_when: false
+  no_log: true
+
+- name: Confirm the database connection target
+  ansible.builtin.assert:
+    that: app_database_connection.stdout | trim == app_database_name
+    fail_msg: The application database connection check failed.
+  no_log: true

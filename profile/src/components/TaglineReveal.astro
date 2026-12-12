@@ -1,0 +1,16 @@
+---
+import { copy, type Language } from '../i18n';
+type Props = { lang: Language };
+const { lang } = Astro.props;
+const words = copy[lang].home.tagline.split(' ');
+---
+
+<section class="tagline-section section-pad" aria-label={copy[lang].home.approachLabel}>
+  <div class="container">
+    <p class="tagline" data-tagline>
+      {words.map((word) => (
+        <span class="tagline-word">{word}&nbsp;</span>
+      ))}
+    </p>
+  </div>
+</section>

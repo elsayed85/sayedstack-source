@@ -1,0 +1,69 @@
+# Production stack for auth.sayedstack.com, deployed by .github/workflows/deploy.yml
+# into /opt/sayedstack/apps/auth. Secrets live in that directory's .env and
+# secrets/ (signing keys); see README "Deploy".
+name: sayedstack-auth
+
+x-image: &image ghcr.io/elsayed85/sayedstack-auth:${IMAGE_TAG:?IMAGE_TAG is required}
+
+services:
+  auth:
+    image: *image
+    restart: unless-stopped
+    # Longer than the server's 20 s drain, so in-flight /token requests finish.
+    stop_grace_period: 25s
+    env_file:
+      - .env
+    environment:
+      SIGNING_KEY_FILE: /run/secrets/auth/signing-key.pem
+    volumes:
+      - ./secrets:/run/secrets/auth:ro
+    networks:
+      - edge
+      - data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
+        reservations:
+          memory: 32M
+    healthcheck:
+      test: ["CMD", "/auth", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.auth.rule=Host(`auth.sayedstack.com`)
+      - traefik.http.routers.auth.entrypoints=websecure
+      - traefik.http.routers.auth.tls.certresolver=cloudflare
+      - traefik.http.routers.auth.middlewares=security-headers@file,api-ratelimit@file,api-body-limit@file
+      - traefik.http.services.auth.loadbalancer.server.port=8080
+      - sayedstack.monitoring.url=https://auth.sayedstack.com/health
+
+  # Run by deploy/remote-deploy.sh from the new image before the new revision starts.
+  migrate:
+    image: *image
+    profiles: [migrate]
+    command: ["migrate", "up"]
+    env_file:
+      - .env
+    networks:
+      - data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  edge:
+    name: sayedstack_edge
+    external: true
+  data:
+    name: sayedstack_data
+    external: true

@@ -1,0 +1,96 @@
+/**
+ * Article components a post body may use (ADR 0011, docs/WRITING.md). Content checks the same list on save
+ * (`DEFAULT_MDX_COMPONENTS`); the site maps each name to its component in `MdxBody.astro`.
+ */
+export const articleComponentNames = [
+  'Accordion',
+  'Callout',
+  'Chart',
+  'CodeTabs',
+  'Comparison',
+  'DefinitionList',
+  'Equation',
+  'Figure',
+  'GitHubCode',
+  'IconCard',
+  'InlineMath',
+  'KeyTakeaways',
+  'LinkCard',
+  'MermaidDiagram',
+  'MetricGrid',
+  'PullQuote',
+  'Sources',
+  'Steps',
+  'VideoEmbed',
+] as const;
+
+export type ArticleComponentName = (typeof articleComponentNames)[number];
+
+const names = new Set<string>(articleComponentNames);
+export const isArticleComponent = (name: string): name is ArticleComponentName => names.has(name);
+
+/**
+ * Lowercase tags a body may write as HTML: formatting and media only, the same list as Content's
+ * `SAFE_HTML_TAGS`. Nothing that loads active content, submits, redirects or styles the page.
+ */
+export const safeHtmlTags = new Set([
+  'a',
+  'abbr',
+  'b',
+  'blockquote',
+  'br',
+  'caption',
+  'cite',
+  'code',
+  'col',
+  'colgroup',
+  'dd',
+  'del',
+  'details',
+  'dfn',
+  'div',
+  'dl',
+  'dt',
+  'em',
+  'figcaption',
+  'figure',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'hr',
+  'i',
+  'img',
+  'ins',
+  'kbd',
+  'li',
+  'mark',
+  'ol',
+  'p',
+  'picture',
+  'pre',
+  'q',
+  's',
+  'samp',
+  'small',
+  'source',
+  'span',
+  'strong',
+  'sub',
+  'summary',
+  'sup',
+  'table',
+  'tbody',
+  'td',
+  'tfoot',
+  'th',
+  'thead',
+  'time',
+  'tr',
+  'u',
+  'ul',
+  'var',
+  'wbr',
+]);

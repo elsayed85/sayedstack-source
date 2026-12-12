@@ -1,0 +1,118 @@
+name: Validate infrastructure
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install validation tools
+        run: pip install -r requirements-dev.txt
+      - name: Install Ansible collections
+        run: ansible-galaxy collection install -r ansible/requirements.yml
+      - name: Validate playbooks
+        env:
+          ANSIBLE_CONFIG: ansible/ansible.cfg
+        run: |
+          ansible-playbook -i ansible/inventory/hosts.example.yml ansible/playbooks/bootstrap.yml --syntax-check
+          ansible-playbook -i ansible/inventory/hosts.example.yml ansible/playbooks/harden.yml --syntax-check
+          ansible-playbook -i ansible/inventory/hosts.example.yml ansible/playbooks/platform.yml --syntax-check
+          ansible-playbook -i ansible/inventory/hosts.example.yml ansible/playbooks/monitoring.yml --syntax-check
+          ansible-playbook -i ansible/inventory/hosts.example.yml ansible/playbooks/provision-app.yml --syntax-check
+          ansible-playbook -i ansible/inventory/hosts.example.yml ansible/playbooks/backups.yml --syntax-check
+          ansible-playbook -i ansible/inventory/hosts.example.yml ansible/playbooks/restore-test.yml --syntax-check
+      - name: Lint Ansible
+        env:
+          ANSIBLE_CONFIG: ansible/ansible.cfg
+        run: ansible-lint
+      - name: Validate shell scripts
+        run: |
+          bash -n scripts/*.sh ansible/roles/monitoring/files/sayedstack-notify
+          sed \
+            -e 's/^platform_root=.*/platform_root=\/opt\/sayedstack/' \
+            -e '/^{% raw %}$/d' \
+            -e '/^{% endraw %}$/d' \
+            ansible/roles/monitoring/templates/docker-compose-state.sh.j2 \
+            > "$RUNNER_TEMP/docker-compose-state.sh"
+          bash -n "$RUNNER_TEMP/docker-compose-state.sh"
+      - name: Validate systemd units
+        run: scripts/verify-systemd-units.sh
+      - name: Validate project control plane
+        run: |
+          black --check sayedstack_ctl tests ansible/roles/database_backup/files
+          ruff check sayedstack_ctl tests ansible/roles/database_backup/files
+          python -m compileall -q sayedstack_ctl tests ansible/roles/database_backup/files
+          python -m unittest discover -s tests -p 'test_*.py'
+          ./stackctl list
+          ./stackctl show profile >/dev/null
+          ./stackctl create control-plane-smoke \
+            --target "$RUNNER_TEMP/control-plane-smoke" \
+            --local-only \
+            --no-database
+          test -f apps/control-plane-smoke.json
+          test -f "$RUNNER_TEMP/control-plane-smoke/compose.production.yml"
+          test "$(jq -r .lifecycle apps/control-plane-smoke.json)" = prepared
+      - name: Smoke-test application generator
+        run: |
+          generated="$RUNNER_TEMP/generated-agent"
+          ./scripts/create-app.sh \
+            --name generated-agent \
+            --target "$generated" \
+            --port 8123 \
+            --memory 384M \
+            --cpus 0.35
+          test -f "$generated/Dockerfile"
+          test -f "$generated/compose.production.yml"
+          test -f "$generated/.github/workflows/deploy.yml"
+          test -x "$generated/deploy/remote-deploy.sh"
+          grep -q 'sayedstack.monitoring.url=https://generated-agent.sayedstack.com/health' \
+            "$generated/compose.production.yml"
+          bash -n "$generated/deploy/remote-deploy.sh"
+          ! grep -R 'REPLACE_' "$generated"
+          touch "$generated/.env"
+          printf 'IMAGE_TAG=test\n' > "$generated/.image.env"
+          docker compose \
+            --project-directory "$generated" \
+            --env-file "$generated/.image.env" \
+            -f "$generated/compose.production.yml" \
+            config --quiet
+          ./scripts/test-remote-deploy.sh "$generated"
+      - name: Smoke-test database credential preparation
+        run: |
+          app_secrets="$RUNNER_TEMP/app-secrets"
+          SAYEDSTACK_APP_SECRETS_DIR="$app_secrets" \
+            ./scripts/provision-app.sh --name generated-agent --prepare-only
+          secret_file="$app_secrets/generated-agent.env"
+          test "$(stat -c '%a' "$secret_file")" = 600
+          grep -q '^POSTGRES_DB=app_generated_agent$' "$secret_file"
+          grep -q '^POSTGRES_USER=app_generated_agent_user$' "$secret_file"
+          grep -q '^DATABASE_URL=postgresql://app_generated_agent_user:' "$secret_file"
+          before="$(sha256sum "$secret_file")"
+          SAYEDSTACK_APP_SECRETS_DIR="$app_secrets" \
+            ./scripts/provision-app.sh --name generated-agent --prepare-only
+          test "$before" = "$(sha256sum "$secret_file")"
+
+
+  integration:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the server's backup tools
+        run: sudo apt-get update && sudo apt-get install --yes age rclone
+      - name: Run integration tests
+        env:
+          SAYEDSTACK_INTEGRATION: "1"
+        run: python -m unittest discover -s tests/integration -t . -p 'test_*.py' -v

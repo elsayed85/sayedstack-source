@@ -1,0 +1,7 @@
+all:
+  hosts:
+    production:
+      ansible_host: 203.0.113.10
+      ansible_user: root
+      # Public key only. Keep the private key in your password manager/SSH agent.
+      deploy_public_key: "ssh-ed25519 REPLACE_ME sayed@local"

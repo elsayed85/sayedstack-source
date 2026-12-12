@@ -1,0 +1,72 @@
+---
+/**
+ * The home page's newest posts. The home page is prerendered; this renders on request as a server island
+ * (`server:defer`), so new posts show without a rebuild and an API outage only hides this section.
+ */
+import BlogCard from './BlogCard.astro';
+import SectionHeading from './SectionHeading.astro';
+import SparkIcon from './SparkIcon.astro';
+import { copy, localPath, type Language } from '../i18n';
+import { site } from '../data/site';
+import { ContentUnavailableError } from '../lib/content/client';
+import { readerPosts } from '../lib/content/localize';
+import type { PostSummary } from '../lib/content/mapping';
+import { content } from '../lib/content/site';
+
+type Props = { lang: Language; fallback?: boolean };
+const { lang, fallback = false } = Astro.props;
+const c = copy[lang];
+
+let posts: PostSummary[] | undefined;
+if (!fallback) {
+  try {
+    const client = await content();
+    posts = (await readerPosts(client, lang)).slice(0, 3);
+  } catch (error) {
+    if (!(error instanceof ContentUnavailableError)) throw error;
+    console.error(
+      JSON.stringify({ level: 'warn', msg: 'latest posts unavailable', error: String(error) }),
+    );
+  }
+}
+---
+
+{posts === undefined || posts.length > 0 ? (
+  <>
+    <SectionHeading
+      id="writing-heading"
+      number="03"
+      label={c.home.writingLabel}
+      title={c.home.writingTitle}
+      href={localPath(lang, '/blog')}
+      linkLabel={c.home.writingAction}
+    />
+    {posts && (
+      <div class="blog-grid">
+        {posts.map((post) => (
+          <BlogCard post={post} lang={lang} reveal={false} />
+        ))}
+      </div>
+    )}
+  </>
+) : (
+  <div class="writing-preview-card">
+    <div>
+      <span class="eyebrow">03 / {c.home.writingLabel}</span>
+      <h2 id="writing-heading">{c.home.writingEmptyTitle}</h2>
+      <p>{c.home.writingEmptyBody}</p>
+      <a class="text-link" href={site.socials[1].href} target="_blank" rel="noopener noreferrer">
+        LinkedIn <img src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+      </a>
+    </div>
+    <div class="writing-doodle" aria-hidden="true">
+      <div class="doodle-paper">
+        <span>{c.home.fieldNotes}</span>
+        <i></i>
+        <i></i>
+        <i></i>
+        <SparkIcon />
+      </div>
+    </div>
+  </div>
+)}

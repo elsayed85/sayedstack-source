@@ -1,0 +1,32 @@
+---
+type Props = {
+  caption: string;
+  columns: [string, string, ...string[]];
+  rows: string[][];
+};
+
+const { caption, columns, rows } = Astro.props;
+if (rows.some((row) => row.length !== columns.length)) {
+  throw new Error(`Comparison "${caption}" has a row with the wrong number of cells.`);
+}
+---
+
+<div class="article-table-scroll" tabindex="0" role="region" aria-label={caption}>
+  <table class="article-comparison">
+    <caption>{caption}</caption>
+    <thead>
+      <tr>
+        {columns.map((column) => (
+          <th scope="col">{column}</th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => (
+        <tr>
+          {row.map((cell, index) => (index === 0 ? <th scope="row">{cell}</th> : <td>{cell}</td>))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

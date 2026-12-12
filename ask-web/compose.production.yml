@@ -1,0 +1,41 @@
+name: sayedstack-ask-web
+services:
+  ask-web:
+    image: ghcr.io/elsayed85/sayedstack-ask-web:${IMAGE_TAG:?IMAGE_TAG is required}
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 15s
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+      ASK_API_URL: http://ask:8000/ask/v1
+    networks: [edge]
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
+        reservations:
+          memory: 64M
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:4322/health]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=sayedstack_edge
+      - traefik.http.routers.ask-web.rule=Host(`ask.sayedstack.com`)
+      - traefik.http.routers.ask-web.entrypoints=websecure
+      - traefik.http.routers.ask-web.tls.certresolver=cloudflare
+      - traefik.http.routers.ask-web.service=ask-web
+      - traefik.http.services.ask-web.loadbalancer.server.port=4322
+      - sayedstack.monitoring.url=https://ask.sayedstack.com/health
+networks:
+  edge:
+    name: sayedstack_edge
+    external: true

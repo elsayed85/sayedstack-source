@@ -1,0 +1,33 @@
+---
+type Props = {
+  title: string;
+  definition: string;
+  caption?: string;
+  sourceLabel?: string;
+  errorLabel?: string;
+};
+
+const {
+  title,
+  definition,
+  caption,
+  sourceLabel = 'Diagram source',
+  errorLabel = 'The diagram could not be drawn. Read its source below.',
+} = Astro.props;
+if (!definition.trim()) throw new Error(`MermaidDiagram "${title}" needs a definition.`);
+---
+
+<figure class="article-diagram" data-article-diagram>
+  <figcaption>
+    <strong>{title}</strong>
+    {caption && <span>{caption}</span>}
+  </figcaption>
+  <div class="article-diagram-canvas" role="img" aria-label={title} data-diagram-canvas></div>
+  <p class="article-diagram-error" data-diagram-error hidden>
+    {errorLabel}
+  </p>
+  <details class="article-diagram-source">
+    <summary>{sourceLabel}</summary>
+    <pre><code>{definition}</code></pre>
+  </details>
+</figure>

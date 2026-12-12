@@ -1,0 +1,25 @@
+---
+type Source = { title: string; url: string; note?: string };
+type Props = { title: string; items: Source[] };
+
+const { title, items } = Astro.props;
+if (!items.length) throw new Error(`Sources "${title}" needs at least one source.`);
+for (const item of items) {
+  if (new URL(item.url).protocol !== 'https:')
+    throw new Error(`Source "${item.title}" needs an HTTPS URL.`);
+}
+---
+
+<section class="article-sources" aria-label={title}>
+  <h3>{title}</h3>
+  <ol>
+    {items.map((item) => (
+      <li>
+        <a href={item.url} target="_blank" rel="noopener noreferrer">
+          {item.title}
+        </a>
+        {item.note && <span>{item.note}</span>}
+      </li>
+    ))}
+  </ol>
+</section>

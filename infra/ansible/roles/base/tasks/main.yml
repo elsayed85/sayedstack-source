@@ -1,0 +1,156 @@
+---
+- name: Require the deploy public key
+  ansible.builtin.assert:
+    that:
+      - deploy_public_key is defined
+      - deploy_public_key is match('^ssh-(ed25519|rsa) ')
+    fail_msg: Set deploy_public_key in the gitignored inventory file.
+
+- name: Set server timezone
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+- name: Install baseline packages
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - fail2ban
+      - git
+      - jq
+      - openssl
+      - python3
+      - sudo
+      - ufw
+      - unattended-upgrades
+    state: present
+    update_cache: true
+
+- name: Create deployment user
+  ansible.builtin.user:
+    name: "{{ deploy_user }}"
+    groups: sudo
+    append: true
+    shell: /bin/bash
+    create_home: true
+
+- name: Install deployment SSH key
+  ansible.posix.authorized_key:
+    user: "{{ deploy_user }}"
+    key: "{{ deploy_public_key }}"
+    state: present
+
+- name: Allow passwordless sudo for deployment automation
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/{{ deploy_user }}"
+    content: "{{ deploy_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Allow required firewall ports
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop:
+    - "{{ ssh_port }}"
+    - "80"
+    - "443"
+
+- name: Enable firewall with deny-by-default policy
+  community.general.ufw:
+    state: enabled
+    policy: deny
+    direction: incoming
+
+- name: Enable automatic security updates
+  ansible.builtin.service:
+    name: unattended-upgrades
+    state: started
+    enabled: true
+
+- name: Enable Fail2ban
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true
+
+- name: Check whether swap exists
+  ansible.builtin.command: swapon --show=NAME --noheadings
+  register: swap_state
+  changed_when: false
+
+- name: Create swap file
+  ansible.builtin.command: "fallocate -l {{ swap_size_mb }}M /swapfile"
+  changed_when: true
+  when: swap_state.stdout | trim == ''
+
+- name: Secure swap file permissions
+  ansible.builtin.file:
+    path: /swapfile
+    owner: root
+    group: root
+    mode: "0600"
+  when: swap_state.stdout | trim == ''
+
+- name: Format swap file
+  ansible.builtin.command: mkswap /swapfile
+  changed_when: true
+  when: swap_state.stdout | trim == ''
+
+- name: Enable swap file
+  ansible.builtin.command: swapon /swapfile
+  changed_when: true
+  when: swap_state.stdout | trim == ''
+
+- name: Persist swap file
+  ansible.posix.mount:
+    path: none
+    src: /swapfile
+    fstype: swap
+    opts: sw
+    state: present
+
+# Contabo serves its IPv6 address and gateway statically and sends no router
+# advertisements, but systemd-networkd waits for one by default. eth0 then
+# never leaves "configuring" and systemd-networkd-wait-online times out at
+# every boot. netplan merges this with cloud-init's 50-cloud-init.yaml (same
+# interface ID). It takes effect at the next boot: netplan apply would
+# reconfigure the live uplink. validate runs netplan's generator on a copy of
+# /etc/netplan, so a bad file never reaches the next boot.
+- name: Stop waiting for IPv6 router advertisements on the uplink
+  ansible.builtin.copy:
+    dest: /etc/netplan/60-sayedstack-static-ipv6.yaml
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      network:
+        version: 2
+        ethernets:
+          {{ ansible_default_ipv4.interface }}:
+            accept-ra: false
+    validate: >-
+      /bin/sh -c 'root=$(mktemp -d) &&
+      mkdir -p "$root/etc/netplan" &&
+      cp /etc/netplan/*.yaml "$root/etc/netplan/" &&
+      cp "$0" "$root/etc/netplan/60-sayedstack-static-ipv6.yaml" &&
+      netplan generate --root-dir "$root"; status=$?; rm -rf "$root"; exit $status' %s
+
+# Contabo's cloud-init user-data has a bootcmd that runs at every boot: it
+# sets PermitRootLogin yes in sshd_config (00-sayedstack-hardening.conf
+# overrides it) and ends with `pkill -HUP sshd`, which exits 1 because ssh is
+# socket-activated and no sshd runs that early, so cloud-init.service fails at
+# every boot. Cloud-init's real work (network, hostname, host keys) happens on
+# first boot only and its files stay in place.
+- name: Disable cloud-init after first boot
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud-init.disabled
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      Disabled by SayedStack's base role: Contabo's per-boot bootcmd fails and
+      cloud-init is not needed after first boot.

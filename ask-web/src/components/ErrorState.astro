@@ -1,0 +1,18 @@
+---
+const { status = 503 } = Astro.props;
+---
+
+<section class="empty-state outage">
+  <span class="empty-symbol" aria-hidden="true">
+    ?
+  </span>
+  <h1>{status === 404 ? 'That page is no longer here.' : 'Ask will be back in a moment.'}</h1>
+  <p>
+    {status === 404
+      ? 'The link may have changed, or the question may no longer be public.'
+      : 'The service is temporarily unavailable. Please try again shortly.'}
+  </p>
+  <a class="button button-yellow" href="/">
+    Back to Ask
+  </a>
+</section>

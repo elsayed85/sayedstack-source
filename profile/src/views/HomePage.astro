@@ -1,0 +1,277 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import InlineText from '../components/InlineText.astro';
+import { stripInlineLinks } from '../lib/inline-links';
+import SectionHeading from '../components/SectionHeading.astro';
+import LatestPosts from '../components/LatestPosts.astro';
+import TaglineReveal from '../components/TaglineReveal.astro';
+import ContactCta from '../components/ContactCta.astro';
+import AvatarCameo from '../components/AvatarCameo.astro';
+import SparkIcon from '../components/SparkIcon.astro';
+import TalkCard from '../components/TalkCard.astro';
+import { talks } from '../data/talks';
+import { copy, localPath, visualLabels, type Language } from '../i18n';
+import { recruiterCopy } from '../i18n/recruiter';
+import { homeStructuredData } from '../lib/seo';
+import { careerStart, getExperience } from '../data/experience';
+import {
+  formatApproxDuration,
+  formatPeriod,
+  monthsBetween,
+  spanOf,
+  yearsSince,
+} from '../lib/experience-format';
+import { site } from '../data/site';
+import { askEntryUrl } from '../i18n/ask';
+import { askEntryCopy } from '../i18n/ask-entry';
+import { Icon } from 'astro-icon/components';
+import '../styles/ask-entry.css';
+type Props = { lang: Language };
+const { lang } = Astro.props;
+const c = copy[lang];
+const ask = askEntryUrl();
+const a = askEntryCopy[lang];
+const lede = c.home.lede.replaceAll('{years}', String(yearsSince(careerStart)));
+const career = getExperience(lang).map((group) => {
+  const span = spanOf(group.roles);
+  return {
+    name: group.name,
+    roles: group.earlier
+      ? group.roles.map((role) => role.company).join(', ')
+      : group.roles.map((role) => role.title).join(' · '),
+    period: group.earlier
+      ? `${span.start.slice(0, 4)} – ${span.end?.slice(0, 4)}`
+      : formatPeriod(span.start, span.end, lang),
+    duration: group.earlier ? '' : formatApproxDuration(monthsBetween(span.start, span.end), lang),
+  };
+});
+---
+
+<BaseLayout
+  lang={lang}
+  description={lang === 'en' ? undefined : stripInlineLinks(lede)}
+  structuredData={homeStructuredData(lang)}
+>
+  <div class="hero-screen">
+    <section class="hero container">
+      <div class="hero-copy">
+        <p class="eyebrow hero-kicker">
+          <span class="status-dot" aria-hidden="true"></span>
+          {c.home.kicker}
+        </p>
+        <h1>
+          {c.home.heroStart} <span class="marker">{c.home.heroMark}</span> {c.home.heroEnd}
+          <span class="accent-period">.</span>
+        </h1>
+        <p class="hero-lede">
+          <InlineText text={lede} lang={lang} />
+        </p>
+        <div class="hero-actions">
+          <a class="button button-yellow" href={localPath(lang, '/experience')}>
+            {c.home.experienceAction}
+            <img src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+          </a>
+          <a class="button button-plain" href={localPath(lang, '/recruiter')}>
+            {recruiterCopy[lang].homeAction}{' '}
+            <img src="/icons/arrow-right.svg" alt="" width="20" height="20" />
+          </a>
+        </div>
+        <div class="hero-note">
+          <span class="note-squiggle" aria-hidden="true">
+            ↳
+          </span>{' '}
+          {c.home.note}
+        </div>
+      </div>
+      <div class="hero-portrait" aria-label={visualLabels[lang].portrait}>
+        <div class="portrait-back"></div>
+        <div class="portrait-frame photo-glass">
+          <img
+            src={site.assets.portrait}
+            alt={visualLabels[lang].portrait}
+            width="440"
+            height="500"
+            fetchpriority="high"
+          />
+        </div>
+        <AvatarCameo lang={lang} idPrefix="home-portrait-avatar" />
+        <div class="portrait-label">{c.home.portraitLabel}</div>
+        <span class="portrait-sparkle" aria-hidden="true">
+          <SparkIcon />
+        </span>
+      </div>
+    </section>
+
+    <div class="ticker" role="marquee" aria-label={c.home.practiceLabel}>
+      <div class="ticker-track">
+        {[false, true].map((copyOfFirst) => (
+          <div class="ticker-group" aria-hidden={copyOfFirst ? 'true' : undefined}>
+            {c.home.practice.map((item) => (
+              <>
+                <span>{item}</span>
+                <SparkIcon />
+              </>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <section class="section-pad approach-section container" aria-labelledby="topics-heading">
+    <SectionHeading
+      id="topics-heading"
+      number="01"
+      label={c.home.topicsLabel}
+      title={c.home.topicsTitle}
+      description={c.home.topicsBody}
+      href={localPath(lang, '/blog')}
+      linkLabel={c.home.writingAction}
+    />
+    <div class="approach-grid topics-grid">
+      {c.home.topics.map((item, index) => (
+        <article class="approach-card" data-reveal>
+          <span
+            class:list={['approach-icon', ['icon-coral', 'icon-yellow', 'icon-mint'][index % 3]]}
+          >
+            {String(index + 1).padStart(2, '0')}
+          </span>
+          <h3>{item.title}</h3>
+          <p>{item.body}</p>
+        </article>
+      ))}
+    </div>
+    {ask && (
+      <aside class="home-ask-note" data-home-ask>
+        <span class="home-ask-symbol" aria-hidden="true">
+          <Icon name="ph:chat-circle-dots" size={30} />
+        </span>
+        <div>
+          <h3>{a.homeLead}</h3>
+          <p>{a.homeBody}</p>
+        </div>
+        <a class="text-link" href={ask}>
+          {a.homeAction} <span aria-hidden="true">↗</span>
+        </a>
+      </aside>
+    )}
+  </section>
+
+  <section class="stack-section section-pad container" aria-labelledby="stack-heading">
+    <div class="stack-copy" data-reveal>
+      <span class="eyebrow">{c.home.toolkit}</span>
+      <h2 id="stack-heading">
+        {c.home.stackTitle}
+        <span class="accent-period">.</span>
+      </h2>
+      <p>{c.home.stackBody}</p>
+    </div>
+    <div class="stack-grid" data-reveal>
+      <a
+        class="stack-pill stack-anthropic"
+        href="https://code.claude.com/docs/en/agent-sdk/overview"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img src="/icons/anthropic.svg" alt="" />
+        Claude Agent SDK
+      </a>
+      <a
+        class="stack-pill stack-openai"
+        href="https://openai.github.io/openai-agents-python/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img src="/icons/openai.svg" alt="" />
+        OpenAI Agents SDK
+      </a>
+      <a
+        class="stack-pill stack-langchain"
+        href="https://www.langchain.com/langgraph"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img src="/icons/langchain.svg" alt="" />
+        LangGraph
+      </a>
+      <a
+        class="stack-pill stack-gemini"
+        href="https://modelcontextprotocol.io/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <SparkIcon />
+        MCP
+      </a>
+    </div>
+  </section>
+
+  <TaglineReveal lang={lang} />
+
+  <section class="section-pad approach-section container" aria-labelledby="approach-heading">
+    <SectionHeading
+      id="approach-heading"
+      number="02"
+      label={c.home.approachLabel}
+      title={c.home.approachTitle}
+      description={c.home.approachBody}
+    />
+    <div class="approach-grid">
+      {c.home.principles.map((item, index) => (
+        <article class="approach-card" data-reveal>
+          <span class:list={['approach-icon', ['icon-coral', 'icon-yellow', 'icon-mint'][index]]}>
+            0{index + 1}
+          </span>
+          <h3>{item.title}</h3>
+          <p>{item.body}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section-pad writing-preview container" aria-labelledby="writing-heading">
+    <LatestPosts server:defer lang={lang}>
+      <LatestPosts slot="fallback" lang={lang} fallback />
+    </LatestPosts>
+  </section>
+
+  <section class="section-pad talks-section container" aria-labelledby="talks-heading">
+    <SectionHeading
+      id="talks-heading"
+      number="04"
+      label={c.home.talksLabel}
+      title={c.home.talksTitle}
+      description={c.home.talksBody}
+    />
+    <div class="talks-list">
+      {talks.map((talk) => (
+        <TalkCard talk={talk} lang={lang} />
+      ))}
+    </div>
+  </section>
+
+  <section class="section-pad container" aria-labelledby="experience-heading">
+    <SectionHeading
+      id="experience-heading"
+      number="05"
+      label={c.home.experienceLabel}
+      title={c.home.experienceTitle}
+      href={localPath(lang, '/experience')}
+      linkLabel={c.home.experienceMore}
+    />
+    <div class="recruiter-career-list">
+      {career.map((item) => (
+        <article>
+          <span class="eyebrow">{item.period}</span>
+          <div>
+            <h3>{item.name}</h3>
+            <p>{item.roles}</p>
+          </div>
+          <strong>{item.duration}</strong>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <ContactCta lang={lang} />
+</BaseLayout>

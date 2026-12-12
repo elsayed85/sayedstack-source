@@ -1,0 +1,50 @@
+---
+/** The topics index and the series index: every term with its description and post count. */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContactCta from '../components/ContactCta.astro';
+import { type Language } from '../i18n';
+import { browseCopy, plural } from '../i18n/browse';
+import { blogPath, type Term } from '../lib/content';
+
+type Props = { lang: Language; type: 'topics' | 'series'; terms: Term[] };
+const { lang, type, terms } = Astro.props;
+const b = browseCopy[lang];
+const text = b[type];
+const listed = terms.filter((term) => term.postCount > 0);
+---
+
+<BaseLayout lang={lang} title={text.title} description={text.meta} noindex={listed.length === 0}>
+  <section class="page-hero container">
+    <span class="eyebrow">{text.eyebrow}</span>
+    <h1>
+      <span class="marker">{text.title}</span>
+      <span class="accent-period">.</span>
+    </h1>
+    <p>{text.intro}</p>
+  </section>
+  <section class="container section-pad blog-section" aria-label={text.title}>
+    {listed.length > 0 ? (
+      <ul class="term-grid">
+        {listed.map((term) => (
+          <li class="term-card">
+            <a href={term.path}>
+              <span class="eyebrow">
+                {plural(lang, type === 'series' ? b.parts : b.posts, term.postCount)}
+              </span>
+              <h2>{term.name}</h2>
+              {term.description && <p>{term.description}</p>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div class="blog-empty">
+        <h2>{text.empty}</h2>
+        <a class="text-link" href={blogPath(lang)}>
+          {b.all} <img src="/icons/arrow-right.svg" alt="" width="20" height="20" />
+        </a>
+      </div>
+    )}
+  </section>
+  <ContactCta lang={lang} />
+</BaseLayout>

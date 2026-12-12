@@ -1,0 +1,50 @@
+name: REPLACE_APP
+
+services:
+  api:
+    image: ghcr.io/REPLACE_OWNER/REPLACE_IMAGE:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - .env
+    networks:
+      - edge
+      - data
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=sayedstack_edge
+      - traefik.http.routers.REPLACE_APP.rule=Host(`REPLACE_DOMAIN`)
+      - traefik.http.routers.REPLACE_APP.entrypoints=websecure
+      - traefik.http.routers.REPLACE_APP.tls=true
+      - traefik.http.routers.REPLACE_APP.tls.certresolver=cloudflare
+      - traefik.http.services.REPLACE_APP.loadbalancer.server.port=REPLACE_PORT
+      - sayedstack.monitoring.url=https://REPLACE_DOMAINREPLACE_HEALTH_PATH
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:REPLACE_PORTREPLACE_HEALTH_PATH', timeout=3)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    deploy:
+      resources:
+        limits:
+          cpus: "REPLACE_CPUS"
+          memory: REPLACE_MEMORY
+        reservations:
+          memory: 64M
+
+networks:
+  edge:
+    name: sayedstack_edge
+    external: true
+  data:
+    name: sayedstack_data
+    external: true

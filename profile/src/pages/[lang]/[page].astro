@@ -1,0 +1,26 @@
+---
+import ExperiencePage from '../../views/ExperiencePage.astro';
+import RecruiterPage from '../../views/RecruiterPage.astro';
+import ContactPage from '../../views/ContactPage.astro';
+import PrivacyPage from '../../views/PrivacyPage.astro';
+import { siteLanguages, type Language } from '../../i18n';
+
+const pages = {
+  experience: ExperiencePage,
+  recruiter: RecruiterPage,
+  contact: ContactPage,
+  privacy: PrivacyPage,
+};
+type PageName = keyof typeof pages;
+
+export function getStaticPaths() {
+  const pageNames = ['experience', 'recruiter', 'contact', 'privacy'];
+  return siteLanguages.flatMap((lang) => pageNames.map((page) => ({ params: { lang, page } })));
+}
+
+const lang = Astro.params.lang as Language;
+const page = Astro.params.page as PageName;
+const Page = pages[page];
+---
+
+<Page lang={lang} />

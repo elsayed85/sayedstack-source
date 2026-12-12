@@ -1,0 +1,29 @@
+---
+/** Numbered pages under a listing. Page one is the listing's own address; later pages add `?page=N`. */
+import { browseCopy, fill } from '../i18n/browse';
+import type { Language } from '../i18n';
+import { formatNumber } from '../lib/blog';
+
+type Props = { lang: Language; path: string; page: number; totalPages: number };
+const { lang, path, page, totalPages } = Astro.props;
+const b = browseCopy[lang];
+const href = (number: number) => (number === 1 ? path : `${path}?page=${number}`);
+---
+
+{totalPages > 1 && (
+  <nav class="pagination" aria-label={b.browse}>
+    {page > 1 && (
+      <a class="button button-plain" href={href(page - 1)} rel="prev">
+        {b.newer}
+      </a>
+    )}
+    <span class="pagination-status" aria-current="page">
+      {fill(b.pageOf, { page: formatNumber(page, lang), total: formatNumber(totalPages, lang) })}
+    </span>
+    {page < totalPages && (
+      <a class="button button-plain" href={href(page + 1)} rel="next">
+        {b.older}
+      </a>
+    )}
+  </nav>
+)}

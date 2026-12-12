@@ -1,0 +1,76 @@
+---
+- name: Ensure local platform secrets exist
+  ansible.builtin.stat:
+    path: "{{ playbook_dir }}/../../secrets/platform.env"
+  delegate_to: localhost
+  become: false
+  register: local_platform_env
+
+- name: Stop when secrets are missing
+  ansible.builtin.assert:
+    that: local_platform_env.stat.exists
+    fail_msg: Copy secrets/platform.env.example to secrets/platform.env and fill it first.
+
+- name: Create platform directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0750"
+  loop:
+    - "{{ platform_root }}"
+    - "{{ platform_root }}/platform"
+    - "{{ platform_root }}/letsencrypt"
+    - "{{ platform_root }}/traefik"
+    - "{{ platform_root }}/traefik/dynamic"
+
+- name: Create shared Docker networks
+  community.docker.docker_network:
+    name: "{{ item.name }}"
+    internal: "{{ item.internal }}"
+    state: present
+  loop:
+    - { name: sayedstack_edge, internal: false }
+    - { name: sayedstack_data, internal: true }
+
+- name: Render platform Compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ platform_root }}/platform/compose.yml"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0640"
+
+- name: Install the shared Traefik middlewares (file provider, reloaded on change)
+  ansible.builtin.copy:
+    src: traefik/dynamic/middlewares.yml
+    dest: "{{ platform_root }}/traefik/dynamic/middlewares.yml"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0644"
+
+- name: Install the wildcard default certificate (file provider, reloaded on change)
+  ansible.builtin.template:
+    src: traefik/tls.yml.j2
+    dest: "{{ platform_root }}/traefik/dynamic/tls.yml"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0644"
+
+- name: Copy platform secrets
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../secrets/platform.env"
+    dest: "{{ platform_root }}/platform/.env"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0600"
+  no_log: true
+
+- name: Start platform services
+  community.docker.docker_compose_v2:
+    project_src: "{{ platform_root }}/platform"
+    files:
+      - compose.yml
+    pull: missing
+    state: present

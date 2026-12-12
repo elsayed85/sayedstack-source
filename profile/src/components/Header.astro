@@ -1,0 +1,136 @@
+---
+import { navigation, site } from '../data/site';
+import { copy, localPath, type Language } from '../i18n';
+import { searchCopy } from '../i18n/search';
+import LanguageSwitcher from './LanguageSwitcher.astro';
+import PreferencesMenu from './PreferencesMenu.astro';
+import ThemeSwitcher from './ThemeSwitcher.astro';
+import BrandAvatar from './BrandAvatar.astro';
+import { askLabel, askUrl } from '../i18n/ask';
+
+type Props = {
+  path: string;
+  lang: Language;
+  switchPath?: string;
+  alternatePaths?: Partial<Record<Language, string>>;
+};
+const { path, lang, switchPath, alternatePaths } = Astro.props;
+const c = copy[lang];
+const ask = askUrl();
+const isCurrent = (href: string) => {
+  const localized = localPath(lang, href).replace(/\/$/, '');
+  return href === '/'
+    ? path.replace(/\/$/, '') === localized
+    : path === localized || path.startsWith(`${localized}/`);
+};
+---
+
+<header class="site-header" data-site-header>
+  <div class="nav-shell container">
+    <a class="brand" href={localPath(lang)} aria-label={`${site.name}, ${c.nav.home}`}>
+      <span class="brand-avatar">
+        <BrandAvatar />
+      </span>
+      <span class="brand-copy">
+        <strong>
+          {site.shortName}
+          <span class="brand-period">.</span>
+        </strong>
+        <small>{c.role}</small>
+      </span>
+    </a>
+    <nav class="desktop-nav" aria-label={c.nav.primaryNavigation}>
+      {navigation.map((item) => (
+        <a
+          href={localPath(lang, item.href)}
+          aria-current={isCurrent(item.href) ? 'page' : undefined}
+        >
+          {c.nav[item.key]}
+        </a>
+      ))}
+      {ask && (
+        <a href={ask}>
+          {askLabel[lang]} <span aria-hidden="true">↗</span>
+        </a>
+      )}
+    </nav>
+    <button
+      type="button"
+      class="header-search"
+      data-search-open
+      aria-label={searchCopy[lang].button}
+      title={`${searchCopy[lang].button} · ${searchCopy[lang].shortcut}`}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m16 16 5 5"></path>
+      </svg>
+      <span class="search-shortcut" aria-hidden="true">
+        ⌘K
+      </span>
+    </button>
+    <PreferencesMenu
+      path={path}
+      lang={lang}
+      switchPath={switchPath}
+      alternatePaths={alternatePaths}
+    />
+    <a class="button button-yellow nav-contact" href={localPath(lang, '/contact')}>
+      {c.nav.contact} <img src="/icons/arrow-up-right.svg" alt="" />
+    </a>
+    <button
+      class="menu-toggle"
+      type="button"
+      aria-label={c.nav.menuOpen}
+      data-open-label={c.nav.menuOpen}
+      data-close-label={c.nav.menuClose}
+      aria-expanded="false"
+      aria-controls="mobile-menu"
+      data-menu-toggle
+    >
+      <span></span>
+      <span></span>
+    </button>
+  </div>
+  <nav
+    class="mobile-menu"
+    id="mobile-menu"
+    aria-label={c.nav.mobileNavigation}
+    hidden
+    data-mobile-menu
+  >
+    <div class="mobile-menu-inner container">
+      {navigation.map((item) => (
+        <a
+          href={localPath(lang, item.href)}
+          aria-current={isCurrent(item.href) ? 'page' : undefined}
+        >
+          {c.nav[item.key]}
+          <span aria-hidden="true">↗</span>
+        </a>
+      ))}
+      <a class="mobile-contact" href={localPath(lang, '/contact')}>
+        {c.nav.contact} <span aria-hidden="true">↗</span>
+      </a>
+      {ask && (
+        <a href={ask}>
+          {askLabel[lang]} <span aria-hidden="true">↗</span>
+        </a>
+      )}
+      <LanguageSwitcher
+        appearance="mobile"
+        path={path}
+        lang={lang}
+        switchPath={switchPath}
+        alternatePaths={alternatePaths}
+      />
+      <ThemeSwitcher lang={lang} />
+    </div>
+  </nav>
+</header>

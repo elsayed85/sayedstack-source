@@ -1,0 +1,28 @@
+---
+type Props = {
+  id?: string;
+  number: string;
+  label: string;
+  title: string;
+  description?: string;
+  href?: string;
+  linkLabel?: string;
+};
+const { id, number, label, title, description, href, linkLabel } = Astro.props;
+---
+
+<div class="section-heading" data-reveal>
+  <div>
+    <span class="eyebrow">
+      <span class="section-number">{number}</span> / {label}
+    </span>
+    <h2 id={id}>{title}</h2>
+    {description && <p>{description}</p>}
+  </div>
+  {href && linkLabel && (
+    <a class="text-link" href={href}>
+      {linkLabel}
+      <img src="/icons/arrow-up-right.svg" alt="" width="20" height="20" />
+    </a>
+  )}
+</div>

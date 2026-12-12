@@ -1,0 +1,71 @@
+/* Shared, progressive page motion. The opt-in is inline in BaseLayout so it is
+   available before this external stylesheet finishes loading. */
+
+:root {
+  --page-transition-exit: 200ms;
+  --page-transition-enter: 420ms;
+  --page-transition-shift: 12px;
+}
+
+/* Keep the navigation steady while the page content changes. */
+.site-header {
+  view-transition-name: site-header;
+}
+
+main {
+  view-transition-name: page-content;
+}
+
+::view-transition-old(root),
+::view-transition-old(site-header) {
+  animation: var(--page-transition-exit) var(--curve) both page-fade-out;
+}
+
+::view-transition-new(root),
+::view-transition-new(site-header) {
+  animation: var(--page-transition-enter) var(--curve) both page-fade-in;
+}
+
+::view-transition-old(page-content) {
+  animation: var(--page-transition-exit) var(--curve) both page-leave;
+}
+
+::view-transition-new(page-content) {
+  animation: var(--page-transition-enter) var(--curve) both page-arrive;
+}
+
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes page-leave {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--page-transition-shift) * -0.5));
+  }
+}
+
+@keyframes page-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(var(--page-transition-shift));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page-content) {
+    animation: var(--page-transition-exit) var(--curve) both page-fade-out;
+  }
+
+  ::view-transition-new(page-content) {
+    animation: var(--page-transition-enter) var(--curve) both page-fade-in;
+  }
+}

@@ -1,0 +1,61 @@
+---
+/** Kinds, topics and series: the blog's browsing structure, shown on every listing. */
+import { blogPath, kindPath, kinds, seriesIndexPath, topicsPath } from '../lib/content/mapping';
+import type { Term } from '../lib/content/mapping';
+import { browseCopy } from '../i18n/browse';
+import type { Language } from '../i18n';
+
+type Props = { lang: Language; current: string; topics: Term[]; series: Term[] };
+const { lang, current, topics, series } = Astro.props;
+const b = browseCopy[lang];
+const links = [
+  { href: blogPath(lang), label: b.all },
+  ...kinds.map((kind) => ({ href: kindPath(lang, kind), label: b.kinds[kind].many })),
+];
+---
+
+<nav class="browse-nav" aria-label={b.browse}>
+  <ul class="browse-links">
+    {links.map((link) => (
+      <li>
+        <a href={link.href} aria-current={link.href === current ? 'page' : undefined}>
+          {link.label}
+        </a>
+      </li>
+    ))}
+  </ul>
+  {(topics.length > 0 || series.length > 0) && (
+    <div class="browse-terms">
+      {topics.length > 0 && (
+        <div>
+          <a class="browse-terms-title" href={topicsPath(lang)}>
+            {b.topics.title}
+          </a>
+          <ul class="tag-list">
+            {topics.map((topic) => (
+              <li>
+                <a href={topic.path} aria-current={topic.path === current ? 'page' : undefined}>
+                  {topic.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {series.length > 0 && (
+        <div>
+          <a class="browse-terms-title" href={seriesIndexPath(lang)}>
+            {b.series.title}
+          </a>
+          <ul class="tag-list">
+            {series.map((item) => (
+              <li>
+                <a href={item.path}>{item.name}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )}
+</nav>

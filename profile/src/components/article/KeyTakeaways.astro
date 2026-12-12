@@ -1,0 +1,19 @@
+---
+import { Icon } from 'astro-icon/components';
+
+type Props = { title: string; items: string[] };
+const { title, items } = Astro.props;
+if (!items.length) throw new Error(`KeyTakeaways "${title}" needs at least one item.`);
+---
+
+<section class="article-takeaways" aria-label={title}>
+  <div class="article-takeaways-title">
+    <Icon name="ph:push-pin-bold" size={22} aria-hidden="true" />
+    <strong>{title}</strong>
+  </div>
+  <ul>
+    {items.map((item) => (
+      <li>{item}</li>
+    ))}
+  </ul>
+</section>

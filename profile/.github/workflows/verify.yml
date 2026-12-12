@@ -1,0 +1,30 @@
+name: Verify site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PUBLIC_SITE_URL: https://sayed-ai.pages.dev
+      PUBLIC_ASK_URL: https://ask.sayedstack.com
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npm run seo:check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

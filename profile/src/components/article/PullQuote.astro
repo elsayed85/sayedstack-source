@@ -1,0 +1,21 @@
+---
+type Props = { quote: string; attribution?: string; sourceUrl?: string };
+const { quote, attribution, sourceUrl } = Astro.props;
+---
+
+<figure class="article-pullquote">
+  <blockquote>
+    <p>{quote}</p>
+  </blockquote>
+  {attribution && (
+    <figcaption>
+      {sourceUrl ? (
+        <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
+          {attribution}
+        </a>
+      ) : (
+        attribution
+      )}
+    </figcaption>
+  )}
+</figure>
